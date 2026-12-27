@@ -1,0 +1,1 @@
+{ "name": "exodia-tank", "private": true, "type": "module", "scripts": { "test": "node pruebas/motor.test.js" } }

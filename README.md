@@ -1,0 +1,64 @@
+# EXODIA TANK
+
+Un tanque por equipo, un puesto por celular. Nadie ve todo, así que hay que gritar.
+
+De 4 a 10 jugadores, más las pantallas que quieran mirar. Funciona en GitHub Pages, sin servidor propio.
+
+## Publicarlo
+
+En el repositorio: **Settings → Pages → Deploy from a branch → main / (root)**. Queda en `https://leonix97.github.io/Tanque-/`.
+
+## Jugar
+
+1. Alguien abre la página: ese celular, laptop o TV es el **anfitrión** y muestra el QR.
+2. Los demás escanean el QR con la cámara, eligen equipo (CUYES o LLAMAS) y puesto.
+3. Con piloto y artillero en los dos equipos se activa **INICIAR**.
+4. Quien llegue después entra a un puesto libre sin reiniciar nada.
+
+El anfitrión puede quedarse como pantalla de la arena o tomar un puesto. Mientras jueguen, debe tener la página abierta: la partida vive ahí.
+
+| Puesto | Hace | No sabe |
+|---|---|---|
+| Piloto (obligatorio) | Mueve cada oruga con una palanca | Dónde está el enemigo, salvo por el ruido |
+| Artillero (obligatorio) | Gira la torreta y dispara | Nada fuera de la mira, ni si está cargado cuando hay cargador |
+| Cargador | Abre, elige bala, cierra y enfría el cañón | Todo lo demás |
+| Vigía | Radar, coordenadas y cajas | No puede hacer nada más que avisar |
+| Mecánico | Repara, parcha y suelta el turbo | Qué fue lo que se rompió |
+
+Sin cargador, vigía o mecánico, esa parte va en automático.
+
+**Direcciones:** 12 es siempre el frente del tanque. En los ajustes se pueden cambiar las horas por animales («¡al CHANCHO!»).
+
+**Balas:** la clásica pega recto, la gorda explota y rompe ladrillos, el pollo rebota y le invierte las palancas al rival. Por atrás duele más.
+
+**Terreno:** el matorral esconde del radar, el lodo frena, el ladrillo se rompe y el acero no.
+
+**Tiempo:** a los 150 segundos empieza la muerte súbita, con casi nada de vida para ambos.
+
+## Si algo se cae
+
+- Se cae un celular: su equipo ve «PILOTO CAÍDO» y otro tripulante recibe sus mandos básicos. Al volver, recupera su puesto.
+- Se cae un equipo entero: la partida se pausa.
+- El anfitrión recarga la página: la ronda queda en pausa donde estaba y todos se reconectan.
+- No hay internet: el juego pasa solo al modo de doble QR (cada invitado escanea el del anfitrión y el anfitrión escanea su respuesta). Todos deben haber abierto antes la página una vez y estar en la misma red Wi-Fi o punto de acceso.
+
+## Archivos
+
+```
+index.html              página única
+css/estilo.css          todo el aspecto
+js/config.js            balance, textos, órdenes, castigos y ajustes  ← lo primero para personalizar
+js/mapas.js             mapas dibujados con letras
+js/motor.js             la batalla, sin pantalla ni red
+js/sala.js              anfitrión: puestos, rondas, reemplazos
+js/red.js               conexión WebRTC y QR
+js/app.js               arranque y cambio de pantallas
+js/ui.js, dibujo.js, sonido.js   piezas compartidas
+js/pantallas/           una por puesto, más sala, arena y resumen
+lib/                    PeerJS (MIT), jsQR (Apache-2.0), qrcode-generator (MIT)
+fuentes/                Saira Stencil One y Saira Condensed (OFL)
+sw.js                   guarda el juego para abrirlo sin internet
+pruebas/motor.test.js   node pruebas/motor.test.js
+```
+
+Al publicar una versión nueva, sube el número de `V` en `sw.js`.
