@@ -209,7 +209,7 @@ export function accion(e, eq, rol, m, { fuerza = 1, cargador = false } = {}) {
   } else if (rol === 'mecanico') {
     if (m.turbo && t.turbo >= 1) { t.turbo = 0; t.tTurbo = B.turboDura; e.ev.push({ k: 'turbo', eq }); }
     if (m.sel && (m.sel === 'casco' || Object.hasOwn(MODULOS, m.sel)) && m.sel !== t.sel) { t.sel = m.sel; t.prog = 0; }
-    if (m.golpe && t.bloq <= 0 && e.t - t.tGolpe > .06) {
+    if (m.golpe && t.bloq <= 0 && e.t - t.tGolpe > .02) {
       t.tGolpe = e.t;
       if (t.sel === 'casco') {
         if (t.parche >= B.parcheMax || t.hp >= B.vida || e.subita) return;
@@ -265,13 +265,13 @@ export function vista(e, eq, rol, tr, arena) {
   if (rol === 'piloto') {
     const R = B.vistaPiloto; s.yo = pose(t);
     s.en = o.hp > 0 && dist(o.x, o.y) < R && !tapado && hayLinea(e, t.x, t.y, o.x, o.y) ? [pose(o)] : [];
-    s.ba = e.balas.filter(b => dist(b.x, b.y) < R).map(verBala); s.ca = e.cajas.filter(c => dist(c.x, c.y) < R).map(verCaja);
+    s.ba = e.balas.filter(b => dist(b.x, b.y) < R).map(verBala); s.ca = e.cajas.filter(c => dist(c.x, c.y) < R && hayLinea(e, t.x, t.y, c.x, c.y)).map(verCaja);
     s.ro = ['oi', 'od'].filter(m => t.mod[m]); s.ma = t.mareo > 0 ? 1 : 0; s.tu = t.tTurbo > 0 ? 1 : 0;
     if (!tr.vigia && t.alerta) s.al = [t.alerta.rel, t.alerta.d, r1(e.t - t.alerta.t)];
   } else if (rol === 'artillero') {
     const a = t.a + t.to, dentro = (x, y, m = 0) => { const d = dist(x, y); return d < B.vistaMira && Math.abs(norm(Math.atan2(y - t.y, x - t.x) - a)) < B.anguloMira + m / Math.max(d, 1); };
     s.yo = pose(t); s.en = o.hp > 0 && dentro(o.x, o.y, B.radio) && !tapado && hayLinea(e, t.x, t.y, o.x, o.y) ? [pose(o)] : [];
-    s.ba = e.balas.filter(b => dentro(b.x, b.y, 4)).map(verBala); s.ca = [];
+    s.ba = e.balas.filter(b => dentro(b.x, b.y, 4)).map(verBala); s.ca = e.cajas.filter(c => dentro(c.x, c.y, 8) && hayLinea(e, t.x, t.y, c.x, c.y)).map(verCaja);
     s.ro = t.mod.to ? ['to'] : [];
     s.cg = tr.cargador ? null : t.paso === 3 ? 1 : r3(t.t / B.recargaAuto); s.tb = r1(t.traba);
   } else if (rol === 'cargador') {
@@ -280,6 +280,7 @@ export function vista(e, eq, rol, tr, arena) {
   } else if (rol === 'vigia') {
     s.yo = pose(t); s.rr = t.mod.ra ? 1 : 0; s.bd = r3(t.barrido);
     s.bp = t.mod.ra || !t.blip ? null : [t.blip.x, t.blip.y, r1(e.t - t.blip.t)]; s.ca = t.mod.ra ? [] : e.cajas.map(verCaja);
+    const R = B.vistaBinocular; s.en = o.hp > 0 && dist(o.x, o.y) < R && !tapado && hayLinea(e, t.x, t.y, o.x, o.y) ? [pose(o)] : []; s.ba = e.balas.filter(b => dist(b.x, b.y) < R).map(verBala);
   } else if (rol === 'mecanico') {
     s.nr = Object.values(t.mod).filter(Boolean).length; s.se = t.sel; s.pr = r3(t.prog / (t.sel === 'casco' ? B.golpesParche : B.golpesArreglo));
     s.bq = r1(t.bloq); s.tu = r3(t.turbo); s.tt = t.tTurbo > 0 ? 1 : 0; s.pa = t.parche >= B.parcheMax ? 1 : 0;
@@ -295,7 +296,7 @@ export function eventosPara(evs, eq, rol, tr) {
     const mio = v.eq === eq;
     if (v.k === 'subita' || v.k === 'muerto' || v.k === 'impacto') out.push(v);
     else if (v.k === 'tiro') out.push(mio ? v : { k: 'tiroLejos' });
-    else if (v.k === 'boom' || v.k === 'rebote') { if (rol === 'artillero' || rol === 'piloto') out.push(v); }
+    else if (v.k === 'boom' || v.k === 'rebote') { if (rol === 'artillero' || rol === 'piloto' || rol === 'vigia') out.push(v); }
     else if (!mio) continue;
     else if (v.k === 'roto') out.push({ k: 'roto' });
     else if (v.k === 'ping') { if (rol === 'vigia') out.push({ k: 'ping' }); }

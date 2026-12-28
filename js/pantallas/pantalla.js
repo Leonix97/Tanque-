@@ -1,7 +1,8 @@
 /* La arena, para la TV, la laptop o quien solo mira. */
 import { EQUIPOS, ROLES, ROL, MODULOS } from '../config.js';
 import { MUNDO } from '../motor.js';
-import * as D from '../dibujo.js';
+import { mundo } from '../mundo3d.js';
+import { lienzo } from '../instrumentos.js';
 import { h, poner, clase } from '../ui.js';
 import { hablar } from '../sonido.js';
 
@@ -10,11 +11,10 @@ export default function (raiz, cli) {
   const lados = EQUIPOS.map((e, i) => { const b = h('span'), n = h('b'), p = h('i.pts'); return { b, n, p, el: h('div.lado.l' + i, { style: `--c:${e.color}` }, h('strong', null, e.nombre), p, h('div.vida', null, b, n)) }; });
   const trip = EQUIPOS.map((e, i) => h('ul.trip.l' + i, { style: `--c:${e.color}` }));
   raiz.append(h('header.marcador', null, lados[0].el, h('div.medio', null, reloj, h('button.menu', { 'aria-label': 'Menú', onclick: cli.menu }, '☰')), lados[1].el), orden, h('div.cuerpo.tele', null, trip[0], caja, trip[1]));
-  const L = D.lienzo(caja), ch = new D.Chispas(), fantasma = [null, null]; let sacude = 0, ficha = '', dicha = '';
+  const L = lienzo(caja, 'mascara'), mu = mundo(), fantasma = [null, null]; mu.montar(caja); let ch = [], sacude = 0, ronda = -1, ficha = '', dicha = '';
   return {
-    evento(v, t) { ch.evento(v, t); if (v.k === 'impacto' || v.k === 'boom') sacude = Math.max(sacude, v.k === 'impacto' ? 9 : 5); if (v.k === 'muerto') sacude = 22; },
+    evento(v, t) { mu.evento(v); if (v.k === 'impacto') ch.push({ x: v.x, y: v.y, txt: '-' + v.dano, t }); if (v.k === 'rebote') ch.push({ x: v.x, y: v.y, txt: '¡PÍO!', t }); if (v.k === 'impacto' || v.k === 'boom') sacude = Math.max(sacude, v.k === 'impacto' ? 9 : 5); if (v.k === 'muerto') sacude = 22; },
     cuadro(t, s, p, dt) {
-      const x = L.cx, k = Math.min(L.w / MUNDO.W, L.h / MUNDO.H);
       lados.forEach((l, i) => { l.b.style.width = s.hp[i] + '%'; poner(l.n, s.hp[i]); poner(l.p, '★'.repeat(cli.sala.pts[i])); clase(l.el, 'grave', s.hp[i] <= 30); });
       poner(reloj, s.q); clase(reloj, 'subita', s.sb); orden.hidden = !s.or; if (s.or) poner(orden, 'ORDEN DEL GENERAL: ' + s.or); if (s.or && s.or !== dicha) hablar(s.or); dicha = s.or || '';
       const f = JSON.stringify([s.es, cli.sala.jug]); if (f !== ficha) {
@@ -25,12 +25,15 @@ export default function (raiz, cli) {
           return h('li', null, h('small', null, ROL[r].nombre), h('b', null, j ? j.n : '—'), st ? h('em.' + c, null, st) : null);
         }).filter(Boolean), ...s.es[eq].ro.map(m => h('li.averia', null, MODULOS[m] + (m === 'ra' ? ' ROTO' : ' ROTA')))));
       }
-      L.limpiar(D.TINTA); x.save(); sacude *= Math.exp(-dt * 7); x.translate((L.w - MUNDO.W * k) / 2 + (Math.random() - .5) * sacude, (L.h - MUNDO.H * k) / 2 + (Math.random() - .5) * sacude); x.scale(k, k);
-      D.pintarSuelo(x, cli.mapa); for (const c of p.ca) D.caja(x, c, t);
-      for (const e of p.en) fantasma[e[0]] = [e[1], e[2]];
-      for (const eq of [0, 1]) if (s.hp[eq] > 0 && fantasma[eq] && !p.en.some(e => e[0] === eq)) { x.fillStyle = EQUIPOS[eq].color; x.strokeStyle = D.TINTA; x.lineWidth = 6; x.font = '40px Estencil'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeText('?', ...fantasma[eq]); x.fillText('?', ...fantasma[eq]); }
-      for (const e of p.en) D.tanque(x, e, t / 90); for (const b of p.ba) D.bala(x, b, t); ch.pintar(x, t); x.restore();
+      if (ronda !== cli.sala.ronda) { ronda = cli.sala.ronda; fantasma[0] = fantasma[1] = null; }
+      mu.mapa(cli.mapa, ronda); mu.escena(p, dt, { escala: 1.4, bruma: [4000, 9000] }); mu.verArena();
+      sacude *= Math.exp(-dt * 7); mu.cv.style.transform = sacude > .3 ? `translate(${(Math.random() - .5) * sacude}px,${(Math.random() - .5) * sacude}px)` : '';
+      const x = L.cx, tam = Math.max(15, L.w * .022); L.limpiar(); x.textAlign = 'center'; x.lineWidth = tam * .28; x.lineJoin = 'round'; x.strokeStyle = '#15120E';
+      const letra = (q, px, py, c, k = 1) => { x.font = `${tam * k}px Estencil`; x.fillStyle = c; x.strokeText(q, px, py); x.fillText(q, px, py); };
+      for (const e of p.en) { fantasma[e[0]] = [e[1], e[2]]; const [a, b] = mu.proyectar(e[1], e[2], 46); letra(EQUIPOS[e[0]].nombre, a, b, EQUIPOS[e[0]].color, .8); }
+      for (const eq of [0, 1]) if (s.hp[eq] > 0 && fantasma[eq] && !p.en.some(e => e[0] === eq)) letra('?', ...mu.proyectar(...fantasma[eq], 6), EQUIPOS[eq].color, 1.8);
+      ch = ch.filter(c => t - c.t < 1100); for (const c of ch) { const f = (t - c.t) / 1100, [a, b] = mu.proyectar(c.x, c.y, 30); x.globalAlpha = 1 - f * f; letra(c.txt, a, b - f * 40, '#FFF8E7', 1.3); } x.globalAlpha = 1;
     },
-    quitar() { L.quitar(); }
+    quitar() { L.quitar(); mu.cv.style.transform = ''; mu.soltar(); }
   };
 }

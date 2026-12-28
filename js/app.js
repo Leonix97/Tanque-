@@ -4,6 +4,7 @@ import * as Red from './red.js';
 import { Sala } from './sala.js';
 import { h, poner } from './ui.js';
 import { barraPrueba } from './prueba.js';
+import { metales } from './instrumentos.js';
 import * as Son from './sonido.js';
 import lobby from './pantallas/lobby.js';
 import resumen from './pantallas/resumen.js';
@@ -103,7 +104,8 @@ function montar() {
   if (llave === actual) return; actual = llave;
   if (viva) viva.quitar(); raiz.replaceChildren(); raiz.className = 'p-' + k; raiz.style.setProperty('--eq', y.eq >= 0 && k !== 'lobby' ? EQUIPOS[y.eq].color : 'var(--neutro)');
   if (PANT[k] === lobby || k === 'resumen') scrollTo(0, 0); else { cli.foto = null; cli.previa = null; }
-  viva = PANT[k](raiz, cli);
+  try { viva = PANT[k](raiz, cli); }
+  catch (e) { console.error(e); viva = null; raiz.replaceChildren(h('div.espera', null, h('p', null, 'Este celular no pudo abrir la vista 3D. Prueba con Chrome o Safari actualizado, o toma el puesto de cargador o mecánico.'), h('button.bt', { onclick: () => cli.enviar({ t: 'parar' }) }, 'Cambiar de puesto'))); }
 }
 function montarEspera(t, extra) { actual = 'espera'; if (viva) viva.quitar(); viva = null; raiz.className = 'p-espera'; raiz.replaceChildren(h('div.espera', null, h('h1', null, 'EXODIA ', h('span', null, 'TANK')), extra || h('div.oruga'), h('p', { role: 'status' }, t))); }
 
@@ -115,7 +117,7 @@ function capas() { // cuenta regresiva, pausa y pérdida de señal
   else if (S.fase === 'cuenta' && y.rol && cli.cu) c = h('div', null, h('p', null, y.eq >= 0 ? EQUIPOS[y.eq].nombre : ''), h('h2', null, ROL[y.rol].nombre), h('b.num', null, String(cli.cu)), h('p', null, ROL[y.rol].que), h('p.gr', null, ROL[y.rol].grita));
   else if (S.pausa && y.rol && S.fase === 'juego') c = h('div', null, h('h2', null, 'PAUSA'), h('p', null, S.pausa === 'anfitrion' ? (cli.esHost ? '' : 'El anfitrión pausó la partida.') : `El equipo ${EQUIPOS[+S.pausa.at(-1)].nombre} se quedó sin señal. Esperando…`), cli.esHost && S.pausa === 'anfitrion' ? h('button.bt', { onclick: () => cli.enviar({ t: 'pausa' }) }, 'SEGUIR') : null, cli.esHost ? h('button.bt.linea', { onclick: () => cli.enviar({ t: 'lobby' }) }, 'Volver a la sala') : null);
   else if (mudoHost) c = h('div', null, h('h2', null, 'ANFITRIÓN DORMIDO'), h('p', null, 'Que vuelva a abrir el juego en su celular.'));
-  capa.hidden = !c; capa.style.setProperty('--eq', y.eq >= 0 ? EQUIPOS[y.eq].color : 'var(--neutro)'); if (c) capa.replaceChildren(c);
+  capa.hidden = !c; capa.style.setProperty('--eq', y.eq >= 0 ? EQUIPOS[y.eq].color : 'var(--neutro)'); if (c && (!capa.firstChild || capa.firstChild.innerHTML !== c.innerHTML)) capa.replaceChildren(c); // si no cambió, no se toca: así no se pierde un toque
 }
 setInterval(() => { if (cli.sala && cli.sala.fase === 'juego') capas(); }, 1000);
 
@@ -137,6 +139,7 @@ let antes = performance.now();
 function aviso(t, p, bots) { hoja(h('h2', null, t), h('p', null, p), ...bots.map(([x, f], i) => h('button.bt' + (i ? '.linea' : ''), { onclick: f }, x))); velo.dataset.error = '1'; }
 function hoja(...x) { delete velo.dataset.error; const d = h('div.hoja', { role: 'dialog', 'aria-modal': 'true', tabIndex: -1 }, ...x); velo.replaceChildren(d); velo.hidden = false; d.focus(); }
 const cerrarHoja = () => { velo.hidden = true; };
+document.body.append(metales());
 const barra = barraPrueba(cli, hoja, cerrarHoja);
 velo.onclick = e => { if (e.target === velo && cli.enlace) cerrarHoja(); };
 function menu() {

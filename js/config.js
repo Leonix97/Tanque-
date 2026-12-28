@@ -10,11 +10,11 @@ export const MODO_PRUEBA = true;
 export const OBLIGATORIOS = ['piloto', 'artillero'];
 export const ROLES = ['piloto', 'artillero', 'cargador', 'vigia', 'mecanico'];
 export const ROL = {
-  piloto: { nombre: 'PILOTO', que: 'Mueves las orugas. Solo ves lo que tienes al lado.', grita: 'Canta por dónde suena el enemigo.' },
-  artillero: { nombre: 'ARTILLERO', que: 'Giras la torreta y disparas. Solo ves por la mira.', grita: 'Pide dirección y avisa antes de disparar.' },
-  cargador: { nombre: 'CARGADOR', que: 'Cargas la bala y enfrías el cañón.', grita: 'Grita «¡CARGADO!» o nadie sabrá que está listo.' },
-  vigia: { nombre: 'VIGÍA', que: 'Eres el único con radar.', grita: 'Canta dónde está el enemigo y dónde hay cajas.' },
-  mecanico: { nombre: 'MECÁNICO', que: 'Arreglas lo que se rompe y sueltas el turbo.', grita: 'Pregunta qué se rompió: tu panel no te lo dice.' },
+  piloto: { nombre: 'PILOTO', que: 'Mueves las orugas. Ves por tres periscopios, solo hacia adelante.', grita: 'Canta por dónde suena el enemigo.' },
+  artillero: { nombre: 'ARTILLERO', que: 'Giras la torreta y disparas. Solo ves por la mira telescópica.', grita: 'Pide dirección y avisa antes de disparar.' },
+  cargador: { nombre: 'CARGADOR', que: 'Abres el cerrojo, metes la bala y lo cierras.', grita: 'Grita «¡CARGADO!» o nadie sabrá que está listo.' },
+  vigia: { nombre: 'VIGÍA', que: 'Tienes el radar y los binoculares.', grita: 'Canta dónde está el enemigo y dónde hay cajas.' },
+  mecanico: { nombre: 'MECÁNICO', que: 'Arreglas con la llave lo que se rompe y sueltas el turbo.', grita: 'Pregunta qué se rompió: tu panel no te lo dice.' },
   pantalla: { nombre: 'PANTALLA', que: 'Muestra la arena para todos.', grita: '' }
 };
 
@@ -36,7 +36,7 @@ export const B = {
   casilla: 40, radio: 15, vida: 100,
   velocidad: 82, giro: 1.25, torreta: 1.7,
   recargaAuto: 3, calorTiro: 32, calorBaja: 4, calorSopla: 42, calorVuelve: 45, trabaClic: 1,
-  vistaPiloto: 135, vistaMira: 400, anguloMira: 0.27, matorral: 110,
+  vistaPiloto: 330, vistaMira: 480, anguloMira: 0.25, zoomMira: 2.6, vistaBinocular: 480, matorral: 110,
   radarVuelta: 2.4, alertaCada: 5,
   probRoto: 0.6, reparaSolo: 9, reparaSoloConMecanico: 26, golpesArreglo: 14, golpesParche: 9, parcheMax: 24, bloqueoMal: 1.5,
   turboCarga: 11, turboDura: 2.6, turboFuerza: 1.65,

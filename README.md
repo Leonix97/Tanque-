@@ -19,11 +19,13 @@ El anfitrión puede quedarse como pantalla de la arena o tomar un puesto. Mientr
 
 | Puesto | Hace | No sabe |
 |---|---|---|
-| Piloto (obligatorio) | Mueve cada oruga con una palanca | Dónde está el enemigo, salvo por el ruido |
-| Artillero (obligatorio) | Gira la torreta y dispara | Nada fuera de la mira, ni si está cargado cuando hay cargador |
-| Cargador | Abre, elige bala, cierra y enfría el cañón | Todo lo demás |
-| Vigía | Radar, coordenadas y cajas | No puede hacer nada más que avisar |
-| Mecánico | Repara, parcha y suelta el turbo | Qué fue lo que se rompió |
+| Piloto (obligatorio) | Mueve cada oruga con una palanca y mira por tres periscopios | Qué pasa a los lados y atrás, salvo por la alarma de ruido |
+| Artillero (obligatorio) | Gira la torreta con el manubrio y dispara por la mira (×3 y ×8, con telémetro) | Nada fuera de la mira, ni si está cargado cuando hay cargador |
+| Cargador | Baja la palanca, arrastra la bala al cañón, sube la palanca y enfría con el extractor | Todo lo demás |
+| Vigía | Radar de pulso (se toca un eco para medirlo) y binoculares | No puede hacer nada más que avisar |
+| Mecánico | Gira la llave para reparar o parchar y tira de la válvula del turbo | Qué fue lo que se rompió |
+
+Desde adentro nadie ve el tanque por fuera: la vista desde arriba es solo para la pantalla de la arena.
 
 Sin cargador, vigía o mecánico, esa parte va en automático.
 
@@ -57,9 +59,11 @@ js/motor.js             la batalla, sin pantalla ni red
 js/sala.js              anfitrión: puestos, rondas, reemplazos
 js/red.js               conexión WebRTC y QR
 js/app.js               arranque y cambio de pantallas
-js/ui.js, dibujo.js, sonido.js   piezas compartidas
+js/mundo3d.js, modelos.js        campo de batalla 3D, tanques y texturas (todo por código)
+js/instrumentos.js      periscopios, mira, binoculares, relojes, palancas y llave
+js/ui.js, sonido.js     piezas compartidas
 js/pantallas/           una por puesto, más sala, arena y resumen
-lib/                    PeerJS (MIT), jsQR (Apache-2.0), qrcode-generator (MIT)
+lib/                    three.js recortado (MIT), PeerJS (MIT), jsQR (Apache-2.0), qrcode-generator (MIT)
 fuentes/                Saira Stencil One y Saira Condensed (OFL)
 sw.js                   guarda el juego para abrirlo sin internet
 pruebas/motor.test.js   node pruebas/motor.test.js

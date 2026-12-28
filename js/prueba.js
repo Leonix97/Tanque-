@@ -4,7 +4,7 @@ import { h, poner } from './ui.js';
 
 const PERILLAS = [
   ['velocidad', 'Velocidad del tanque', 40, 160, 2], ['giro', 'Giro del tanque', .4, 3, .05], ['torreta', 'Giro de la torreta', .5, 4, .1],
-  ['recargaAuto', 'Recarga automática (s)', .5, 8, .1], ['vistaPiloto', 'Vista del piloto', 80, 260, 5], ['vistaMira', 'Alcance de la mira', 200, 700, 10], ['anguloMira', 'Ancho de la mira', .12, .7, .01]
+  ['recargaAuto', 'Recarga automática (s)', .5, 8, .1], ['vistaPiloto', 'Vista del piloto', 120, 600, 10], ['vistaMira', 'Alcance de la mira', 200, 900, 10], ['anguloMira', 'Ancho de la mira', .12, .7, .01]
 ];
 const DANOS = [['clasica', 'Daño de la clásica'], ['gorda', 'Daño de la gorda'], ['pollo', 'Daño del pollo']];
 const INI = { ...B }, DINI = Object.fromEntries(DANOS.map(([k]) => [k, BALAS[k].dano]));

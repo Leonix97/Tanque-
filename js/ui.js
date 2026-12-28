@@ -10,16 +10,6 @@ export function h(sel, props, ...hijos) { // h('button.bt', {onclick}, 'texto') 
 export const poner = (e, t) => { t = String(t); if (e.textContent !== t) e.textContent = t; };
 export const clase = (e, c, v) => { if (e.classList.contains(c) !== !!v) e.classList.toggle(c, !!v); };
 
-/* palanca: se toca en cualquier parte del riel y vuelve sola al centro. eje 'y' (oruga) o 'x' (torreta) */
-export function palanca(eje, nombre, alMover) {
-  const puno = h('div.puno'), el = h('div.palanca.' + eje, { role: 'slider', 'aria-label': nombre }, h('i'), h('i'), puno); let dedo = null;
-  const fijar = v => { puno.style.setProperty('--v', v); alMover(v); };
-  const leer = ev => { const r = el.getBoundingClientRect(), v = eje === 'y' ? -(ev.clientY - r.top - r.height / 2) / (r.height * .36) : (ev.clientX - r.left - r.width / 2) / (r.width * .38); const c = Math.max(-1, Math.min(1, v)); fijar(Math.abs(c) < .12 ? 0 : c); };
-  el.onpointerdown = ev => { ev.preventDefault(); dedo = ev.pointerId; try { el.setPointerCapture(dedo); } catch (_) { } vibrar(8); el.classList.add('on'); leer(ev); };
-  el.onpointermove = ev => { if (ev.pointerId === dedo) leer(ev); };
-  el.onpointerup = el.onpointercancel = el.onlostpointercapture = ev => { if (ev.pointerId === dedo) { dedo = null; el.classList.remove('on'); fijar(0); } };
-  return el;
-}
 export function mantener(el, alCambiar) { // botón que actúa mientras se aprieta
   let dedo = null; const fin = ev => { if (ev.pointerId === dedo) { dedo = null; el.classList.remove('on'); alCambiar(false); } };
   el.onpointerdown = ev => { ev.preventDefault(); if (el.disabled) return; dedo = ev.pointerId; try { el.setPointerCapture(dedo); } catch (_) { } el.classList.add('on'); vibrar(8); alCambiar(true); };

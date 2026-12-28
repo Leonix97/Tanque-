@@ -1,7 +1,7 @@
 /* Guarda el juego para abrirlo sin internet; cuando hay red, se actualiza solo. Si agregas archivos, súmalos aquí. */
-const V = 'exodiatank-2';
-const F = ['./', 'index.html', 'css/estilo.css', 'lib/peerjs.js', 'lib/jsqr.js', 'lib/qrcode.js', 'fuentes/estencil.woff2', 'fuentes/condensada-600.woff2', 'fuentes/condensada-800.woff2', 'manifest.webmanifest', 'iconos/icono-192.png', 'iconos/icono-512.png',
-  ...['app', 'config', 'dibujo', 'mapas', 'motor', 'prueba', 'red', 'robots', 'sala', 'sonido', 'ui', ...['artillero', 'cargador', 'lobby', 'mecanico', 'pantalla', 'piloto', 'resumen', 'vigia'].map(x => 'pantallas/' + x)].map(x => `js/${x}.js`)];
+const V = 'exodiatank-3';
+const F = ['./', 'index.html', 'css/estilo.css', 'lib/peerjs.js', 'lib/jsqr.js', 'lib/qrcode.js', 'lib/three.js', 'fuentes/estencil.woff2', 'fuentes/condensada-600.woff2', 'fuentes/condensada-800.woff2', 'manifest.webmanifest', 'iconos/icono-192.png', 'iconos/icono-512.png',
+  ...['app', 'config', 'instrumentos', 'mapas', 'modelos', 'motor', 'mundo3d', 'prueba', 'red', 'robots', 'sala', 'sonido', 'ui', ...['artillero', 'cargador', 'lobby', 'mecanico', 'pantalla', 'piloto', 'resumen', 'vigia'].map(x => 'pantallas/' + x)].map(x => `js/${x}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('exodiatank-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
