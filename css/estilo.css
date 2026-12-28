@@ -110,3 +110,10 @@ button.golpe { font-size: 44px; background: var(--tinta); } button.golpe .rellen
 .codigo { height: 64px; text-align: center; font: 34px Estencil; letter-spacing: .12em; text-transform: uppercase; box-shadow: inset 0 0 0 3px var(--tinta); background: none; -webkit-user-select: text; user-select: text; } .error { color: var(--rojo); font-weight: 800; } .error:empty { display: none; }
 @media (min-width: 620px) { #velo { place-items: center; } }
 @media (prefers-reduced-motion: reduce) { #app.sacude, .oruga, .pum { animation: none; } }
+
+/* ── modo prueba (temporal) ── */
+#prueba { position: fixed; inset: 0 0 auto; z-index: 6; display: flex; background: var(--tinta); color: var(--hueso); padding-top: env(safe-area-inset-top); } #prueba button { flex: 1; min-width: 0; height: 44px; padding: 0; font: 800 min(16px, 3.9vw)/1 Condensada, sans-serif; } #prueba button[aria-pressed=true] { background: var(--hueso); color: var(--tinta); } #prueba .aj { flex: .8; font-size: 24px; background: var(--neutro); color: var(--tinta); }
+.en-prueba #app { padding-top: calc(44px + env(safe-area-inset-top)); }
+.trucos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .trucos button { min-height: 48px; background: var(--neutro); font-weight: 800; }
+.perilla { display: grid; grid-template-columns: 1fr auto; font-weight: 800; } .perilla input { grid-column: 1 / -1; width: 100%; height: 36px; accent-color: var(--tinta); } .hoja pre { font: 600 18px/1.4 Condensada; -webkit-user-select: text; user-select: text; }
+#velo { place-items: safe end center; }

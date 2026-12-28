@@ -2,6 +2,7 @@
 import { ROLES, OBLIGATORIOS, ROL, AJUSTES, AJUSTES_INI, B, ORDENES, RETOS, TRAGOS } from './config.js';
 import { MAPAS } from './mapas.js';
 import * as M from './motor.js';
+import { robot } from './robots.js';
 
 const azar = l => l[Math.random() * l.length | 0];
 const PASO = 1 / 40;
@@ -11,19 +12,19 @@ export class Sala {
   constructor(cod, previo) {
     this.cod = cod; this.modo = null; this.jug = new Map(); this.aj = { ...AJUSTES_INI };
     this.fase = 'lobby'; this.pts = [0, 0]; this.ronda = 0; this.e = null; this.pausa = null; this.resumen = null; this.mapas = [];
-    this.orden = null; this.cuenta = 0; this.resto = 0; this.antes = performance.now(); this.n = 0; this.vista = {};
+    this.prueba = null; this.orden = null; this.cuenta = 0; this.resto = 0; this.antes = performance.now(); this.n = 0; this.vista = {};
     if (previo) this.restaurar(previo);
     this.reloj = setInterval(() => this.tic(), 1000 / 40);
   }
 
   /* ── memoria: si el anfitrión recarga la página, la partida sigue donde estaba ── */
   guardar() {
-    const j = [...this.jug.values()].map(({ id, n, eq, rol }) => ({ id, n, eq, rol }));
-    return { cod: this.cod, hora: Date.now(), jug: j, aj: this.aj, fase: this.fase, pts: this.pts, ronda: this.ronda, resumen: this.resumen, mapas: this.mapas, e: this.e && this.fase === 'juego' ? { ...this.e, ev: [] } : null };
+    const j = [...this.jug.values()].filter(j => !j.bot).map(({ id, n, eq, rol }) => ({ id, n, eq, rol }));
+    return { prueba: this.prueba, cod: this.cod, hora: Date.now(), jug: j, aj: this.aj, fase: this.fase, pts: this.pts, ronda: this.ronda, resumen: this.resumen, mapas: this.mapas, e: this.e && this.fase === 'juego' ? { ...this.e, ev: [] } : null };
   }
   restaurar(p) {
     for (const j of p.jug) this.jug.set(j.id, { ...j, enlace: null, cae: Date.now(), ev: [] });
-    Object.assign(this, { aj: { ...AJUSTES_INI, ...p.aj }, pts: p.pts, ronda: p.ronda, resumen: p.resumen, mapas: p.mapas, fase: p.fase, e: p.e });
+    Object.assign(this, { aj: { ...AJUSTES_INI, ...p.aj }, pts: p.pts, ronda: p.ronda, resumen: p.resumen, mapas: p.mapas, fase: p.fase, e: p.e, prueba: p.prueba || null });
     if (this.fase === 'cuenta' || (this.fase === 'juego' && !p.e)) this.fase = 'lobby';
     if (this.fase === 'juego') this.pausa = 'anfitrion';
   }
@@ -53,22 +54,52 @@ export class Sala {
     if (m.t === 'ajuste' && Object.hasOwn(AJUSTES, m.k) && AJUSTES[m.k].op.some(o => o[0] === m.v)) { this.aj[m.k] = m.v; this.cambio(); }
     else if (m.t === 'iniciar' && this.fase === 'lobby' && !this.falta().length) { this.pts = [0, 0]; this.ronda = 0; this.nueva(); }
     else if (m.t === 'seguir' && this.fase === 'fin') { if (this.falta().length) return; if (this.resumen.final) { this.pts = [0, 0]; this.ronda = 0; } if (this.aj.rotar) this.rotar(); this.nueva(); }
-    else if (m.t === 'lobby') { this.fase = 'lobby'; this.e = null; this.pausa = null; this.resumen = null; this.cambio(); }
+    else if (m.t === 'prueba') this.probar(j, m);
+    else if (m.t === 'lobby') { this.prueba = null; this.fase = 'lobby'; this.e = null; this.pausa = null; this.resumen = null; this.cambio(); }
     else if (m.t === 'pausa' && this.fase === 'juego') { this.pausa = this.pausa ? null : 'anfitrion'; this.cambio(); }
   }
   ocupa(eq, rol) { return [...this.jug.values()].find(j => j.eq === eq && j.rol === rol); }
   vivo(eq, rol) { const j = this.ocupa(eq, rol); return !!(j && j.enlace); }
   abierto(eq, rol, sin) { // los puestos extra se abren cuando el equipo ya tiene piloto y artillero
-    return OBLIGATORIOS.includes(rol) || OBLIGATORIOS.every(r => { const o = this.ocupa(eq, r); return o && o !== sin; });
+    return !!this.prueba || OBLIGATORIOS.includes(rol) || OBLIGATORIOS.every(r => { const o = this.ocupa(eq, r); return o && o !== sin; });
   }
   sentar(j, eq, rol) {
     if (rol === 'pantalla') { this.soltar(j); j.eq = -1; j.rol = rol; j.vm = 0; return this.cambio(); }
     if ((eq !== 0 && eq !== 1) || !ROLES.includes(rol)) return;
     const o = this.ocupa(eq, rol);
-    if ((o && o !== j && o.enlace) || !this.abierto(eq, rol, j)) return this.cambio();
-    if (o && o !== j) { o.rol = null; o.eq = -1; }
+    if ((o && o !== j && o.enlace && !o.bot) || !this.abierto(eq, rol, j)) return this.cambio();
+    if (o && o.bot) { this.jug.delete(o.id); this.soltar(o); } else if (o && o !== j) { o.rol = null; o.eq = -1; }
     this.soltar(j); j.eq = eq; j.rol = rol; j.vm = 0; j.ev = []; this.cambio();
   }
+  /* ── modo prueba (temporal): un solo celular y robots en lo demás ── */
+  probar(j, m) {
+    if (m.v === false) return this.mensaje(j, { t: 'lobby' }, true);
+    if (m.v) {
+      this.prueba = { enemigo: 'quieto', infinita: true, extras: false }; this.pts = [0, 0]; this.ronda = 0;
+      if (j.eq < 0) { const o = this.ocupa(0, 'piloto'); if (o && o.enlace) return; this.sentar(j, 0, 'piloto'); }
+      this.rellenar(); return this.nueva();
+    }
+    if (!this.prueba) return;
+    for (const k in m.set || {}) if (Object.hasOwn(this.prueba, k)) this.prueba[k] = m.set[k];
+    if (m.haz === 'otra') return this.nueva();
+    if (m.haz && this.e && this.fase === 'juego') { if (m.haz === 'orden') { this.orden = null; this.tOrden = 0; this.forzar = true; } else M.truco(this.e, Math.max(0, j.eq), m.haz); }
+    this.cambio();
+  }
+  rellenar() {
+    for (const b of [...this.jug.values()]) if (b.bot && (!this.prueba || (!this.prueba.extras && !OBLIGATORIOS.includes(b.rol)))) { this.jug.delete(b.id); this.soltar(b); }
+    if (!this.prueba) return;
+    for (const eq of [0, 1]) for (const rol of this.prueba.extras ? ROLES : OBLIGATORIOS) if (!this.ocupa(eq, rol)) {
+      const id = 'robot' + (this.nBot = (this.nBot || 0) + 1); this.jug.set(id, { id, n: 'Robot', eq, rol, bot: true, mem: {}, ev: [], enlace: { enviar() { }, cerrar() { }, lleno: () => true } });
+    }
+  }
+  robots() {
+    for (const b of this.jug.values()) if (b.bot) {
+      if (b.eq === 1 && this.prueba.enemigo === 'quieto') this.soltar({ eq: 1, rol: b.rol });
+      else robot(this.e, b.eq, b.rol, b.mem, this.vivo(b.eq, 'cargador'));
+    }
+    if (this.prueba.infinita && !this.e.subita && this.e.fin === null) { this.e.queda = B.tiempo; for (const t of this.e.tanques) if (t.hp > 0 && t.hp <= 36) t.hp = B.vida; }
+  }
+
   soltar(j) { // nadie deja una palanca pegada al irse
     if (!this.e || j.eq < 0) return; const t = this.e.tanques[j.eq];
     if (j.rol === 'cargador') t.sopla = false;
@@ -97,7 +128,7 @@ export class Sala {
   /* ── rondas ── */
   nueva() {
     if (!this.mapas.length) this.mapas = MAPAS.map((_, i) => i).sort(() => Math.random() - .5);
-    this.ronda++; this.e = M.crear(this.mapas.pop()); this.fase = 'cuenta'; this.cuenta = this.ronda === 1 ? 7 : 5; this.pausa = null; this.resumen = null;
+    this.ronda++; this.e = M.crear(this.mapas.pop()); this.fase = 'cuenta'; this.cuenta = this.prueba ? 2 : this.ronda === 1 ? 7 : 5; this.pausa = null; this.resumen = null;
     this.orden = null; this.tOrden = 16; for (const j of this.jug.values()) { j.vm = 0; j.ev = []; }
     this.cambio();
   }
@@ -134,11 +165,11 @@ export class Sala {
       if (solo !== undefined && !this.pausa) { this.pausa = 'equipo' + solo; this.cambio(); }
       else if (solo === undefined && this.pausa && this.pausa !== 'anfitrion') { this.pausa = null; this.cambio(); }
       if (!this.pausa) {
-        const tr = [this.trip(0), this.trip(1)];
+        const tr = [this.trip(0), this.trip(1)]; if (this.prueba && this.n % 4 === 0) this.robots();
         for (const j of this.jug.values()) if (j.enlace && j.eq >= 0 && h - (j.ultima || h) > 900) { this.soltar(j); j.ultima = 0; } // celular congelado con la palanca puesta
         for (this.resto += dt; this.resto >= PASO; this.resto -= PASO) M.paso(this.e, PASO, tr);
         this.ordenes(dt);
-        if (this.e.ev.length) { for (const j of this.jug.values()) if (j.enlace && j.rol) j.ev.push(...M.eventosPara(this.e.ev, j.eq, j.rol, tr[j.eq])); this.e.ev = []; }
+        if (this.e.ev.length) { for (const j of this.jug.values()) if (j.enlace && j.rol && !j.bot) j.ev.push(...M.eventosPara(this.e.ev, j.eq, j.rol, tr[j.eq])); this.e.ev = []; }
         if (this.e.fin > 2.4) { this.enviarVistas(true); this.terminar(); }
       }
     }
@@ -146,16 +177,16 @@ export class Sala {
     if (this.n % 40 === 0 && this.alGuardar && this.fase !== 'lobby') this.alGuardar(this.guardar());
   }
   ordenes(dt) {
-    if (!this.aj.ordenes) { this.orden = null; return; }
+    if (!this.aj.ordenes && !this.forzar) { this.orden = null; return; }
     if ((this.tOrden -= dt) <= 0) {
-      if (this.orden) { this.orden = null; this.tOrden = B.ordenCada - B.ordenDura; }
+      if (this.orden) { this.orden = null; this.forzar = false; this.tOrden = B.ordenCada - B.ordenDura; }
       else { let o; do o = azar(ORDENES); while (o === this.ultOrden); this.orden = this.ultOrden = o; this.tOrden = B.ordenDura; for (const j of this.jug.values()) j.ev.push({ k: 'orden' }); }
     }
   }
   enviarVistas(todo) {
     const re = [this.respaldo(0), this.respaldo(1)], tr = [this.trip(0), this.trip(1)];
     for (const j of this.jug.values()) {
-      if (!j.enlace || !j.rol || (!todo && j.enlace.lleno())) continue;
+      if (!j.enlace || !j.rol || j.bot || (!todo && j.enlace.lleno())) continue;
       if (j.vm !== this.e.vm) { j.vm = this.e.vm; j.enlace.enviar({ t: 'mapa', filas: this.e.filas, nombre: MAPAS[this.e.mapa].nombre }); }
       const s = M.vista(this.e, j.eq, j.rol, tr[j.eq], this.aj.arena); s.t = 's';
       if (this.fase === 'cuenta') s.cu = Math.ceil(this.cuenta);
@@ -167,9 +198,10 @@ export class Sala {
   }
 
   cambio() {
+    this.rellenar();
     const jug = [...this.jug.values()].map(j => ({ id: j.id, n: j.n, eq: j.eq, rol: j.rol, ok: !!j.enlace }));
     const base = {
-      t: 'sala', cod: this.cod, modo: this.modo, fase: this.fase, jug, aj: this.aj, pts: this.pts, ronda: this.ronda, falta: this.falta(), pausa: this.pausa, resumen: this.resumen,
+      t: 'sala', prueba: this.prueba, cod: this.cod, modo: this.modo, fase: this.fase, jug, aj: this.aj, pts: this.pts, ronda: this.ronda, falta: this.falta(), pausa: this.pausa, resumen: this.resumen,
       ext: [0, 1].map(eq => this.abierto(eq, 'cargador')), cub: [0, 1].map(eq => { const r = this.respaldo(eq), s = {}; for (const k in r) s[k] = r[k].n; return s; })
     };
     for (const j of this.jug.values()) if (j.enlace) { j.ultima = 0; j.enlace.enviar({ ...base, yo: j.id }); }

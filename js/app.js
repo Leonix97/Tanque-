@@ -3,6 +3,7 @@ import { APODOS, EQUIPOS, ROL } from './config.js';
 import * as Red from './red.js';
 import { Sala } from './sala.js';
 import { h, poner } from './ui.js';
+import { barraPrueba } from './prueba.js';
 import * as Son from './sonido.js';
 import lobby from './pantallas/lobby.js';
 import resumen from './pantallas/resumen.js';
@@ -38,19 +39,20 @@ function bombear() {
 setInterval(bombear, 40);
 
 /* ── conexión ── */
-let sala = null, red = null, intento = null, perdida = 0, codigo = '', final = false, tReintento;
+let sala = null, red = null, intento = null, perdida = 0, codigo = '', final = false, fallos = 0, tReintento;
 function usar(enlace) {
-  cli.enlace = enlace; perdida = 0;
-  enlace.alMensaje = recibir;
+  cli.enlace = enlace; perdida = 0; fallos = 0;
+  let oido = false; enlace.alMensaje = m => { if (cli.enlace !== enlace) return; oido = true; recibir(m); };
   enlace.alCerrar = () => { if (cli.enlace !== enlace) return; cli.enlace = null; if (!final && !cli.esHost) { perdida = perdida || Date.now(); tReintento = setTimeout(reconectar, 800); } capas(); };
-  enlace.enviar({ t: 'hola', id: cli.id, n: cli.n });
+  (function saludar() { if (oido || cli.enlace !== enlace) return; enlace.enviar({ t: 'hola', id: cli.id, n: cli.n }); setTimeout(saludar, 1200); })(); // insiste por si el primero se pierde
 }
 function recibir(m) {
   if (m.t === 'sala') {
+    if (velo.dataset.error && !final) { velo.hidden = true; delete velo.dataset.error; }
     cli.sala = m; cli.mio = m.jug.find(j => j.id === m.yo) || {};
     if (!cli.esHost && m.modo === 'linea') cli.qr = { txt: location.href.split('#')[0] + '#' + m.cod, modo: 'linea' };
     if (m.fase !== 'juego') cli.ent = {};
-    montar(); if (viva && viva.sala) viva.sala(); capas();
+    montar(); if (viva && viva.sala) viva.sala(); capas(); barra();
   } else if (m.t === 'mapa') cli.mapa = m.filas;
   else if (m.t === 's') {
     cli.previa = cli.foto; cli.foto = m; m.h = performance.now(); if (cli.cu !== m.cu) { if (m.cu) Son.sonar('cuenta'); else if (cli.cu) Son.sonar('ya'); cli.cu = m.cu; capas(); }
@@ -83,7 +85,8 @@ function reconectar() {
     alError: m => {
       intento = null; if (final || cli.enlace) return;
       if (perdida && Date.now() - perdida < 120000) { tReintento = setTimeout(reconectar, 1500); return; }
-      aviso(m, 'Revisa que el anfitrión tenga el juego abierto y que ambos tengan internet.', [['Reintentar', () => { velo.hidden = true; reconectar(); }], ['Crear mi sala', nuevaSala]]);
+      if (!local && m === 'No se pudo conectar' && ++fallos < 4) { reconectar(); return; } // a veces el primer intento no prende
+      fallos = 0; aviso(m, 'Revisa que el anfitrión tenga el juego abierto y que ambos tengan internet.', [['Reintentar', () => { velo.hidden = true; reconectar(); }], ['Crear mi sala', nuevaSala]]);
     },
     alRespuesta: r => { const q = h('div.qr'); Red.dibujarQR(q, location.href.split('#')[0] + '#' + r); montarEspera('Muéstrale este QR al anfitrión', q); }
   });
@@ -131,9 +134,10 @@ let antes = performance.now();
 })(antes);
 
 /* ── hojas ── */
-function aviso(t, p, bots) { hoja(h('h2', null, t), h('p', null, p), ...bots.map(([x, f], i) => h('button.bt' + (i ? '.linea' : ''), { onclick: f }, x))); }
-function hoja(...x) { const d = h('div.hoja', { role: 'dialog', 'aria-modal': 'true', tabIndex: -1 }, ...x); velo.replaceChildren(d); velo.hidden = false; d.focus(); }
+function aviso(t, p, bots) { hoja(h('h2', null, t), h('p', null, p), ...bots.map(([x, f], i) => h('button.bt' + (i ? '.linea' : ''), { onclick: f }, x))); velo.dataset.error = '1'; }
+function hoja(...x) { delete velo.dataset.error; const d = h('div.hoja', { role: 'dialog', 'aria-modal': 'true', tabIndex: -1 }, ...x); velo.replaceChildren(d); velo.hidden = false; d.focus(); }
 const cerrarHoja = () => { velo.hidden = true; };
+const barra = barraPrueba(cli, hoja, cerrarHoja);
 velo.onclick = e => { if (e.target === velo && cli.enlace) cerrarHoja(); };
 function menu() {
   const S = cli.sala, y = cli.mio, b = [], q = h('div.qr'), fs = document.documentElement.requestFullscreen;

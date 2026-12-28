@@ -1,5 +1,5 @@
 /* Sala de espera y elección de puesto. También la usa quien llega con la partida empezada. */
-import { EQUIPOS, ROLES, ROL, AJUSTES } from '../config.js';
+import { EQUIPOS, ROLES, ROL, AJUSTES, MODO_PRUEBA } from '../config.js';
 import * as Red from '../red.js';
 import { h, poner } from '../ui.js';
 
@@ -9,7 +9,7 @@ export default function (raiz, cli) {
   const eqs = h('div.equipos'), tele = h('button.tele'), aj = h('div.ajustes'), pie = h('footer.pie'), falta = h('p.falta', { role: 'status' }), ini = h('button.bt.iniciar', { onclick: () => cli.enviar({ t: 'iniciar' }) }, 'INICIAR');
   const bloqueQR = h('section.bloqueQR', null, qr, h('div', null, cod, txt, resp));
   raiz.append(h('header.titulo', null, h('h1', null, 'EXODIA ', h('span', null, 'TANK')), h('button.menu', { 'aria-label': 'Menú', onclick: cli.menu }, '☰')),
-    h('div.sala', null, h('div.colA', null, bloqueQR, h('label.nombre', { htmlFor: 'nom' }, 'Tu nombre', nom), h('button.bt.linea.unir', { onclick: cli.pedirCodigo, hidden: !cli.esHost }, 'Unirme a otra sala')), h('div.colB', null, eqs, tele, aj)), pie);
+    h('div.sala', null, h('div.colA', null, bloqueQR, h('label.nombre', { htmlFor: 'nom' }, 'Tu nombre', nom), h('button.bt.linea', { onclick: () => cli.enviar({ t: 'prueba', v: true }), hidden: !cli.esHost || !MODO_PRUEBA }, 'Modo prueba (un solo celular)'), h('button.bt.linea.unir', { onclick: cli.pedirCodigo, hidden: !cli.esHost }, 'Unirme a otra sala')), h('div.colB', null, eqs, tele, aj)), pie);
   pie.append(falta, ini); let hecho = '';
   function sala() {
     const S = cli.sala, yo = cli.mio, enJuego = S.fase !== 'lobby';

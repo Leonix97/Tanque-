@@ -35,6 +35,10 @@ Sin cargador, vigía o mecánico, esa parte va en automático.
 
 **Tiempo:** a los 150 segundos empieza la muerte súbita, con casi nada de vida para ambos.
 
+## Modo prueba (temporal)
+
+En la sala, **Modo prueba** arranca con un solo celular y robots en los demás puestos. La barra de arriba cambia de puesto y el engranaje fuerza situaciones y ajusta el balance en vivo. Los ajustes duran hasta recargar; para dejarlos fijos, cópialos a `js/config.js`. Para esconderlo: `MODO_PRUEBA = false` en ese archivo.
+
 ## Si algo se cae
 
 - Se cae un celular: su equipo ve «PILOTO CAÍDO» y otro tripulante recibe sus mandos básicos. Al volver, recupera su puesto.

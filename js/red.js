@@ -75,7 +75,7 @@ function anfitrion(cod, { alEnlace, alQR }) {
     if (fin || h.modo) return;
     peer = new Peer(PRE + cod.toLowerCase(), OPC);
     peer.on('open', () => { if (fin) return; clearTimeout(t); if (!h.modo) { h.modo = 'linea'; alQR(BASE + '#' + cod, 'linea'); } });
-    peer.on('connection', c => c.on('open', () => { if (fin) c.close(); else alEnlace(dePeer(c)); }));
+    peer.on('connection', c => c.once('open', () => { if (fin) c.close(); else alEnlace(dePeer(c)); }));
     peer.on('disconnected', () => { if (h.modo === 'linea') setTimeout(() => { if (!fin && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 3000); });
     peer.on('error', e => {
       if (fin || h.modo) return;
@@ -110,11 +110,11 @@ function entrar(txt, { alEnlace, alError, alRespuesta }) {
     return r;
   }
   peer = new Peer(undefined, OPC);
-  const t = setTimeout(() => falla('No se pudo conectar'), 20000);
+  const t = setTimeout(() => falla('No se pudo conectar'), 9000);
   peer.on('open', () => {
     if (r.c) return;
     const c = r.c = peer.connect(PRE + txt.toLowerCase(), { reliable: true, serialization: 'json' });
-    c.on('open', () => { clearTimeout(t); if (!fin) alEnlace(dePeer(c)); });
+    c.once('open', () => { clearTimeout(t); if (!fin) alEnlace(dePeer(c)); });
   });
   peer.on('error', e => { clearTimeout(t); if (!r.c || !r.c.open) falla(e.type === 'peer-unavailable' ? 'Esa sala ya no existe' : 'No se pudo conectar'); });
   return r;

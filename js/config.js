@@ -4,6 +4,9 @@ export const EQUIPOS = [
   { nombre: 'LLAMAS', color: '#3FC1F5' }
 ];
 
+/* Temporal: muestra el botón «Modo prueba» en la sala del anfitrión. Pon false para esconderlo. */
+export const MODO_PRUEBA = true;
+
 export const OBLIGATORIOS = ['piloto', 'artillero'];
 export const ROLES = ['piloto', 'artillero', 'cargador', 'vigia', 'mecanico'];
 export const ROL = {

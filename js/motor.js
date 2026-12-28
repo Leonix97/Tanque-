@@ -234,6 +234,20 @@ function disparar(e, t, cargador) {
   if (cargador) { t.calor += B.calorTiro; if (t.calor >= 100) { t.calor = 100; t.sobre = true; e.ev.push({ k: 'calor', eq: t.eq }); } }
 }
 
+/* ── MODO PRUEBA (temporal): fuerza una situación en el tanque eq ── */
+export function truco(e, eq, que) {
+  const t = e.tanques[eq], o = e.tanques[1 - eq]; if (e.fin !== null) return;
+  if (que === 'golpe') herir(e, t, 18, 1 - eq, t.x + Math.cos(t.a + 1.6) * B.radio, t.y + Math.sin(t.a + 1.6) * B.radio);
+  else if (que === 'roto') { const l = Object.keys(t.mod).filter(m => !t.mod[m] && (m !== 'ra' || t.hayVigia)); if (l.length) { const m = l[Math.random() * l.length | 0]; t.mod[m] = .01; e.ev.push({ k: 'roto', eq, m }); } }
+  else if (que === 'mareo') { t.mareo = B.mareo; e.ev.push({ k: 'mareo', eq }); }
+  else if (que === 'calor') { t.calor = 100; t.sobre = true; e.ev.push({ k: 'calor', eq }); }
+  else if (que === 'cajas') {
+    const l = []; for (let i = 0; i < ANCHO * ALTO; i++) { const x = (i % ANCHO + .5) * C, y = ((i / ANCHO | 0) + .5) * C, d = Math.hypot(x - t.x, y - t.y); if (d > 50 && d < 130 && !muro(e.filas[i]) && hayLinea(e, t.x, t.y, x, y)) l.push([x, y]); }
+    for (const c of ['kit', 'muni']) if (l.length) { const [x, y] = l.splice(Math.random() * l.length | 0, 1)[0]; e.cajas.push({ id: e.id++, x, y, c }); }
+  } else if (que === 'subita') { if (!e.subita) e.queda = 0; }
+  else if (que === 'ganar' || que === 'perder') { const p = que === 'ganar' ? o : t; herir(e, p, 999, 1 - p.eq, p.x, p.y); }
+}
+
 /* ── lo que ve cada rol: el anfitrión filtra, así un celular nunca recibe lo que su puesto no debe saber ── */
 const pose = t => [t.eq, r1(t.x), r1(t.y), r3(t.a), r3(t.to)];
 const verBala = b => [b.id, r1(b.x), r1(b.y), r3(b.a), b.tipo];
