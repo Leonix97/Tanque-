@@ -1,5 +1,5 @@
 /* Guarda todos los juegos para abrirlos sin internet; con red, se actualizan solos. Si agregas archivos, súmalos aquí y sube V. */
-const V = 'junta-3';
+const V = 'junta-4';
 const de = (d, l) => l.split(' ').map(x => d + x);
 const F = ['./', ...de('', 'index.html manifest.webmanifest css/menu.css js/menu.js img/tanque.webp img/impostor.svg img/charada.svg iconos/icono-192.png iconos/icono-512.png'),
   ...de('comun/', 'red.js salto.js catalogo.js lib/peerjs.js lib/jsqr.js lib/qrcode.js'),

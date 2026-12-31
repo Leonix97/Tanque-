@@ -45,10 +45,10 @@ async function preparar() {
   despertar(); despierto(); const perm = permiso(); // el permiso y la pantalla completa deben pedirse en el mismo toque
   try { const f = document.documentElement.requestFullscreen; if (f && matchMedia('(pointer:coarse)').matches) f.call(document.documentElement, { navigationUI: 'hide' }).then(() => screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { }); } catch (_) { }
   const ok = await perm; gesto.u = SENSIBLE[P.aj.sens];
-  const grande = h('b'), chico = h('p', { role: 'status' }), reloj = h('i.reloj'), cont = h('i.cont'), giro = h('div.giro', null, reloj, cont, grande, chico), salir = h('button.salir', { 'aria-label': 'Mantén apretado para salir' }, '×');
-  let ts; salir.onpointerdown = () => { ts = setTimeout(cortar, 650); salir.classList.add('on'); }; salir.onpointerup = salir.onpointercancel = salir.onpointerleave = () => { clearTimeout(ts); salir.classList.remove('on'); }; salir.onkeydown = e => { if (e.key === 'Enter') cortar(); };
+  const grande = h('b'), chico = h('p', { role: 'status' }), reloj = h('i.reloj'), cont = h('i.cont'), giro = h('div.giro', null, reloj, cont, grande, chico), salir = h('button.salir', { 'aria-label': 'Salir' }, '×');
+  salir.onclick = pausar; const pausa = h('div.pausa', { hidden: true }, h('b', null, '¿SALIR?'), h('div', null, h('button', { onclick: inicio }, 'SALIR'), h('button', { onclick: seguir }, 'SEGUIR'))); giro.append(pausa);
   raiz.className = 'ronda'; const manual = h('div.manual', { hidden: true }, h('button', { onclick: () => marcar('no') }, 'PASA ▼'), h('button', { onclick: () => marcar('si') }, 'ACERTÓ ▲')); raiz.replaceChildren(giro, salir, manual);
-  R = { fase: 'listo', el: { giro, grande, chico, reloj, cont, manual }, lista: lista(), res: [], queda: P.aj.tiempo * 1000, lado: 0, desde: null, muestras: [], t: performance.now(), h0: performance.now(), sin: !ok, eq: P.turno, base: P.eq[P.turno].p, seg: 99 };
+  R = { fase: 'listo', el: { giro, grande, chico, reloj, cont, manual, pausa }, lista: lista(), res: [], queda: P.aj.tiempo * 1000, lado: 0, desde: null, muestras: [], t: performance.now(), h0: performance.now(), sin: !ok, eq: P.turno, base: P.eq[P.turno].p, seg: 99 };
   scrollTo(0, 0); clearInterval(bucle); bucle = setInterval(tic, 40); tic();
 }
 /* Si el giro automático está bloqueado, el contenido se voltea por su cuenta para que el aliado lo lea derecho. */
@@ -61,6 +61,7 @@ function tic() {
   if (!R) return; const t = performance.now(), dt = Math.min(300, t - R.t), { chico, reloj, cont, manual } = R.el; R.t = t;
   if (!sen.hay && !R.sin && t - R.h0 > 1800) R.sin = true; if (sen.hay && R.sin && R.fase === 'listo') R.sin = false;
   const puesto = R.sin || (sen.lado !== 0 && Math.abs(sen.e) < FRENTE);
+  if (R.fase === 'pausa') { R.lado = sen.lado; girar(); return; }
   if (R.fase === 'listo') {
     if (sen.lado) R.lado = sen.lado; girar(); color('listo');
     if (R.sin) { escribir('LISTOS'); poner(chico, 'Este equipo no detecta movimiento. Usa los botones o las flechas ▲ ▼.'); manual.hidden = false; if (t - R.h0 > 4300) contar(t); }
@@ -80,7 +81,10 @@ function marcar(g) { // aquí llega cada gesto
   if (!R || R.fase !== 'juego' || R.marca) return; const ok = g === 'si'; R.res.push({ p: R.pal, ok }); R.pal = null; R.marca = performance.now(); sonar(g); vibrar(ok ? 90 : [40, 50, 40]); color(g); escribir(ok ? '¡BIEN!' : 'PASA'); poner(R.el.chico, R.res.at(-1).p); poner(R.el.cont, R.res.filter(r => r.ok).length);
 }
 function terminar() { if (R.pal) R.res.push({ p: R.pal, ok: false, aire: true }); R.fase = 'fin'; clearInterval(bucle); sonar('fin'); vibrar([200, 100, 200, 100, 300]); color('fin'); poner(R.el.chico, ''); escribir('¡TIEMPO!'); const r = R; setTimeout(() => { if (R === r) resumen(); }, 1900); }
-function cortar() { if (R && (R.res.length || R.fase === 'juego')) { if (R.pal) R.res.push({ p: R.pal, ok: false, aire: true }); resumen(); } else inicio(); }
+/* la X pausa el tiempo; salir cancela la ronda sin sumar puntos, seguir la retoma desde la frente */
+function pausar() { if (!R || R.fase === 'fin' || R.fase === 'pausa') return; devolver(); R.fase = 'pausa'; R.el.pausa.hidden = false; color('listo'); }
+function devolver() { if (R.pal) { R.lista.unshift(R.pal); R.pal = null; } R.marca = 0; }
+function seguir() { if (!R) return; despertar(); R.el.pausa.hidden = true; devolver(); R.fase = 'listo'; R.desde = null; R.h0 = R.t = performance.now(); }
 
 /* ── resultado ── */
 function resumen() {
@@ -92,6 +96,6 @@ function resumen() {
 }
 addEventListener('keydown', e => { if (!R || R.fase !== 'juego') return; if (e.key === 'ArrowUp') marcar('si'); else if (e.key === 'ArrowDown') marcar('no'); });
 addEventListener('contextmenu', e => { if (R) e.preventDefault(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden || !R) return; despierto(); if (R.fase === 'juego' || R.fase === 'cuenta') { if (R.pal) { R.lista.unshift(R.pal); R.pal = null; } R.marca = 0; R.fase = 'listo'; R.desde = null; R.h0 = R.t = performance.now(); } }); // una llamada no roba tiempo: se retoma desde la frente
+document.addEventListener('visibilitychange', () => { if (document.hidden || !R) return; despierto(); if (R.fase === 'juego' || R.fase === 'cuenta') seguir(); }); // una llamada no roba tiempo: se retoma desde la frente
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => { });
 document.fonts.load('40px Negra').catch(() => { }).then(inicio);
