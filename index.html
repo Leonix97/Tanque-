@@ -2,25 +2,22 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>EXODIA TANK</title>
-<meta name="description" content="Un tanque por equipo, un puesto por celular. Si no gritan, pierden.">
-<meta property="og:title" content="EXODIA TANK">
-<meta property="og:description" content="Un tanque por equipo, un puesto por celular. Si no gritan, pierden.">
-<meta name="theme-color" content="#15120E">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La Junta</title>
+<meta name="description" content="Juegos para la reunión, con el celular de cada uno.">
+<meta property="og:title" content="La Junta">
+<meta property="og:description" content="Juegos para la reunión, con el celular de cada uno.">
+<meta name="theme-color" content="#111111">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono-192.png">
 <link rel="apple-touch-icon" href="iconos/icono-192.png">
-<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/menu.css">
+<script>/* los QR del tanque de antes apuntaban aquí */ if (/^#([A-Z2-9]{6}|[oa]!.+)$/i.test(location.hash)) location.replace('tanque/' + location.hash);</script>
 </head>
 <body>
-<main id="app" class="p-espera"></main>
-<nav id="prueba" aria-label="Modo prueba" hidden></nav>
-<div id="capa" hidden></div>
-<div id="velo" hidden></div>
-<script src="lib/peerjs.js"></script>
-<script src="lib/jsqr.js"></script>
-<script src="lib/qrcode.js"></script>
-<script type="module" src="js/app.js"></script>
+<header><h1 id="titulo"></h1><label>Tu nombre <input id="nombre" maxlength="12" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="¿Cómo te dicen?"></label></header>
+<main id="juegos"></main>
+<footer><p>Uno elige el juego y muestra el QR. Los demás solo lo escanean con la cámara.</p></footer>
+<script type="module" src="js/menu.js"></script>
 </body>
 </html>

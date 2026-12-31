@@ -1,7 +1,9 @@
 /* Conexión entre celulares (WebRTC, directa por la misma red Wi-Fi).
  - Con internet: un solo QR sirve para todos; PeerJS solo presenta a los celulares.
  - Sin internet: el QR lleva la oferta y el invitado responde con otro QR que el anfitrión escanea. */
-const PRE = 'exodiatank-lx97-', BASE = location.href.split('#')[0];
+let PRE = 'junta-'; // cada juego pone el suyo con juego(), para que sus salas no se crucen
+const juego = n => { PRE = n + '-lx97-'; };
+const BASE = location.href.split('#')[0];
 const OPC = window.PEER_OPC || {}; // solo para pruebas
 const ALFA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const clave = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => ALFA[x % ALFA.length]).join('');
@@ -166,4 +168,4 @@ function lazo() {
   return par;
 }
 
-export { anfitrion, entrar, leer, dibujarQR, escanear, clave, lazo };
+export { anfitrion, entrar, leer, dibujarQR, escanear, clave, lazo, juego };

@@ -1,6 +1,7 @@
 /* Arranque: decide si este celular es anfitrión o invitado, mantiene la conexión y cambia de pantalla. */
 import { APODOS, EQUIPOS, ROL } from './config.js';
 import * as Red from './red.js';
+import * as Salto from '../../comun/salto.js';
 import { Sala } from './sala.js';
 import { h, poner } from './ui.js';
 import { barraPrueba } from './prueba.js';
@@ -21,12 +22,12 @@ const mem = (donde, k, v) => { try { if (v === undefined) return donde.getItem(k
 const SS = window.sessionStorage, LS = window.localStorage;
 
 const cli = {
-  id: mem(SS, 'et-id'), n: mem(LS, 'et-nombre') || APODOS[Math.random() * APODOS.length | 0],
+  id: mem(SS, 'et-id'), n: Salto.nombre.leer('et-nombre') || APODOS[Math.random() * APODOS.length | 0],
   sala: null, mio: {}, esHost: false, qr: null, mapa: '', foto: null, previa: null, enlace: null, ent: {},
   enviar(o) { if (this.enlace) this.enlace.enviar(o); },
   accion(r, v) { this.enviar({ t: 'in', r, ...v }); },                                  // toque suelto
   entrada(r, v) { this.ent[r] = { v, sucio: true, h: 0 }; bombear(); },                 // palanca o botón sostenido
-  nombrar(n) { n = n.trim().slice(0, 12); if (!n) return; this.n = n; mem(LS, 'et-nombre', n); this.enviar({ t: 'nombre', n }); },
+  nombrar(n) { n = n.trim().slice(0, 12); if (!n) return; this.n = n; Salto.nombre.guardar(n); this.enviar({ t: 'nombre', n }); },
   menu, escanear: () => escanear('respuesta'), pedirCodigo
 };
 if (!cli.id) mem(SS, 'et-id', cli.id = Red.clave(12));
@@ -40,6 +41,7 @@ function bombear() {
 setInterval(bombear, 40);
 
 /* ── conexión ── */
+Red.juego('exodiatank');
 let sala = null, red = null, intento = null, perdida = 0, codigo = '', final = false, fallos = 0, tReintento;
 function usar(enlace) {
   cli.enlace = enlace; perdida = 0; fallos = 0;
@@ -58,7 +60,8 @@ function recibir(m) {
   else if (m.t === 's') {
     cli.previa = cli.foto; cli.foto = m; m.h = performance.now(); if (cli.cu !== m.cu) { if (m.cu) Son.sonar('cuenta'); else if (cli.cu) Son.sonar('ya'); cli.cu = m.cu; capas(); }
     for (const v of m.ev || []) suceso(v);
-  } else if (m.t === 'fuera') { final = true; aviso('Abriste el juego en otra pestaña', 'Sigue jugando allá.', []); }
+  } else if (m.t === 'ir') { if (Salto.seguir(m, cli.n)) final = true; }
+  else if (m.t === 'fuera') { final = true; aviso('Abriste el juego en otra pestaña', 'Sigue jugando allá.', []); }
   else if (m.t === 'fin') { final = true; aviso('Se cerró la sala', 'El anfitrión salió.', [['Crear mi sala', nuevaSala]]); }
 }
 function suceso(v) {
@@ -69,8 +72,8 @@ function suceso(v) {
 }
 
 function anfitrion(previo) {
-  cli.esHost = true; codigo = previo ? previo.cod : Red.clave(6);
-  sala = new Sala(codigo, previo); sala.alGuardar = d => mem(SS, 'et-sala', JSON.stringify(d));
+  cli.esHost = true; codigo = previo ? previo.cod : Salto.codigoHost || Red.clave(6);
+  sala = new Sala(codigo, previo); sala.alGuardar = d => Salto.yendo || mem(SS, 'et-sala', JSON.stringify(d));
   const [a, b] = Red.lazo(); sala.conectar(b, true); usar(a);
   red = Red.anfitrion(codigo, { alEnlace: e => sala.conectar(e), alQR(txt, modo) { cli.qr = { txt, modo }; sala.modo = modo; sala.cambio(); } });
 }
@@ -87,6 +90,7 @@ function reconectar() {
       intento = null; if (final || cli.enlace) return;
       if (perdida && Date.now() - perdida < 120000) { tReintento = setTimeout(reconectar, 1500); return; }
       if (!local && m === 'No se pudo conectar' && ++fallos < 4) { reconectar(); return; } // a veces el primer intento no prende
+      if (Salto.paciente(codigo)) { tReintento = setTimeout(reconectar, 1200); return; }
       fallos = 0; aviso(m, 'Revisa que el anfitrión tenga el juego abierto y que ambos tengan internet.', [['Reintentar', () => { velo.hidden = true; reconectar(); }], ['Crear mi sala', nuevaSala]]);
     },
     alRespuesta: r => { const q = h('div.qr'); Red.dibujarQR(q, location.href.split('#')[0] + '#' + r); montarEspera('Muéstrale este QR al anfitrión', q); }
@@ -151,9 +155,11 @@ function menu() {
   if (y.rol && S.fase !== 'lobby') b.push(h('button.bt.linea', { onclick() { cli.enviar({ t: 'parar' }); cerrarHoja(); } }, 'Dejar mi puesto'));
   if (cli.esHost && S.fase !== 'lobby') b.push(h('button.bt.linea', { onclick() { cli.enviar({ t: 'lobby' }); cerrarHoja(); } }, 'Terminar y volver a la sala'));
   if (cli.esHost && S.fase === 'lobby') b.push(h('button.bt.linea', { onclick: nuevaSala }, 'Crear sala nueva'));
-  if (!cli.esHost) b.push(h('button.bt.linea', { onclick() { cli.enviar({ t: 'parar' }); setTimeout(nuevaSala, 150); } }, 'Salir de la sala'));
+  if (cli.esHost && !S.prueba && S.modo === 'linea') b.push(...cambiar());
+  b.push(h('button.bt.linea', { onclick() { cli.enviar({ t: 'parar' }); setTimeout(Salto.menu, 150); } }, cli.esHost ? 'Cerrar sala e ir al menú' : 'Salir al menú'));
   b.push(h('button.bt.linea', { onclick: cerrarHoja }, 'Cerrar')); hoja(...b);
 }
+const cambiar = () => Salto.otros().map(j => h('button.bt.linea', { onclick() { Salto.nombre.guardar(cli.n); Salto.llevar(j.id, m => { for (const q of sala.jug.values()) if (q.enlace && !q.host) q.enlace.enviar(m); }); hoja(h('h2', null, j.nombre), h('p', null, 'Llevando a todos…')); } }, `Pasar todos a ${j.nombre}`));
 function pedirCodigo() {
   const i = h('input.codigo', { maxLength: 6, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, placeholder: 'CÓDIGO', 'aria-label': 'Código de la sala' }), e = h('p.error', { role: 'status' });
   const ir = () => { const r = Red.leer(i.value.trim()); if (r && r.tipo === 'sala') { mem(SS, 'et-sala', null); irA(r.txt); } else poner(e, 'Son 6 letras o números.'); };
@@ -166,7 +172,7 @@ async function escanear(que) {
   hoja(h('h2', null, que === 'sala' ? 'Escanear sala' : 'Escanear respuesta'), v, p, h('button.bt.linea', { onclick() { fin = true; if (parar) parar(); cerrarHoja(); } }, 'Cerrar'));
   try {
     parar = await Red.escanear(v, async txt => {
-      if (fin) return true; const r = Red.leer(txt);
+      if (fin || (que === 'sala' && Salto.deOtroJuego(txt))) return true; const r = Red.leer(txt);
       if (que === 'respuesta') { if (!r || r.tipo !== 'respuesta') { poner(p, 'Ese no es el QR de respuesta.'); return false; } if (await aceptar(r.txt)) { cerrarHoja(); return true; } poner(p, 'Ese QR ya venció. Que escanee el tuyo de nuevo.'); return false; }
       if (!r || r.tipo === 'respuesta') { poner(p, 'Ese no es el QR de una sala.'); return false; } mem(SS, 'et-sala', null); irA(r.txt); return true;
     }); if (fin) parar();
@@ -180,12 +186,12 @@ addEventListener('pointerdown', () => { Son.despertar(); despierto(); }, { captu
 addEventListener('pointerup', () => Son.despertar(), { capture: true });
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
-addEventListener('beforeunload', e => { if (cli.esHost && cli.sala && cli.sala.fase === 'juego') e.preventDefault(); });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+addEventListener('beforeunload', e => { if (!Salto.yendo && cli.esHost && cli.sala && cli.sala.fase === 'juego') e.preventDefault(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => { });
 
 /* ── inicio ── */
 (document.fonts ? document.fonts.load('20px Estencil') : Promise.resolve()).catch(() => { }).then(() => {
   const r = Red.leer(location.hash.slice(1)); let previo = null; try { previo = JSON.parse(mem(SS, 'et-sala')); } catch (_) { }
   if (r && r.tipo !== 'respuesta') invitado(r.txt);
-  else anfitrion(previo && Date.now() - previo.hora < 10 * 60000 ? previo : null);
+  else anfitrion(!Salto.codigoHost && previo && Date.now() - previo.hora < 10 * 60000 ? previo : null);
 });
