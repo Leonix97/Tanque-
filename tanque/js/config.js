@@ -12,7 +12,7 @@ export const MODO_PRUEBA = true;
 export const OBLIGATORIOS = ['piloto', 'artillero'];
 export const ROLES = ['piloto', 'artillero', 'cargador', 'vigia']; // máximo 4 por equipo
 export const ROL = {
-  piloto: { nombre: 'PILOTO', que: 'Mueves las orugas. Ves por tres periscopios, solo hacia adelante.', grita: 'Canta por dónde suena el enemigo.' },
+  piloto: { nombre: 'PILOTO', que: 'Mueves las orugas. Ves por el periscopio, solo hacia adelante.', grita: 'Canta por dónde suena el enemigo.' },
   artillero: { nombre: 'ARTILLERO', que: 'Giras la torreta y disparas. Solo ves por la mira telescópica.', grita: 'Pide dirección y avisa antes de disparar.' },
   cargador: { nombre: 'CARGADOR', que: 'Cargas el cañón y, en el taller, arreglas lo que se rompe.', grita: 'Grita «¡CARGADO!» y pregunta qué se rompió.' },
   vigia: { nombre: 'VIGÍA', que: 'Tienes el radar y los binoculares.', grita: 'Canta dónde está el enemigo y dónde hay cajas.' },
@@ -37,13 +37,13 @@ export const B = {
   casilla: 40, radio: 15, vida: 100,
   velocidad: 82, giro: 1.25, torreta: 1.7,
   recargaAuto: 3, calorTiro: 32, calorBaja: 4, calorSopla: 42, calorVuelve: 45, trabaClic: 1,
-  vistaPiloto: 330, vistaMira: 480, anguloMira: 0.25, zoomMira: 2.6, vistaBinocular: 480, matorral: 110,
+  vistaPiloto: 460, vistaMira: 640, anguloMira: 0.25, zoomMira: 2.6, vistaBinocular: 660, matorral: 110,
   radarVuelta: 2.4, alertaCada: 5,
   probRoto: 0.6, reparaSolo: 9, reparaSoloConMecanico: 22, golpesArreglo: 10, golpesParche: 7, parcheMax: 24, bloqueoMal: 1.5,
   turboCarga: 11, turboDura: 2.6, turboFuerza: 1.65,
   mareo: 3, respaldo: 0.55,
-  cajaCada: 14, cajasMax: 2,
-  tiempo: 150, subita: 45, vidaSubita: 12,
+  cajaCada: 10, cajasMax: 4,
+  tiempo: 180, subita: 45, vidaSubita: 12,
   ordenCada: 34, ordenDura: 18
 };
 

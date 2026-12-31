@@ -12,6 +12,11 @@ for (const m of MAPAS) { // mapas bien formados y con camino entre bases sin rom
   while (cola.length) { const c = cola.pop(), x = c % ANCHO; for (const n of [x ? c - 1 : -1, x < ANCHO - 1 ? c + 1 : -1, c - ANCHO, c + ANCHO]) if (n >= 0 && n < ANCHO * ALTO && !vis.has(n) && !'#b'.includes(m.filas[n])) { vis.add(n); cola.push(n); } }
   assert(vis.has(fin), 'sin camino: ' + m.nombre); for (const [x, y] of Object.values(SALIDAS).flat()) { assert(vis.has(y * ANCHO + x), 'salida encerrada: ' + m.nombre); assert.equal(m.filas[y * ANCHO + x], '.', m.nombre + ' ' + x + ',' + y); }
 }
+for (const m of MAPAS) { // entre muro y muro cabe el tanque con holgura
+  const duro = i => '#b'.includes(m.filas[i]), grupo = new Map(); let n = 0; for (let i = 0; i < ANCHO * ALTO; i++) if (duro(i) && !grupo.has(i)) { const c = [i]; grupo.set(i, ++n); while (c.length) { const k = c.pop(), x = k % ANCHO; for (const q of [x ? k - 1 : -1, x < ANCHO - 1 ? k + 1 : -1, k - ANCHO, k + ANCHO]) if (q >= 0 && q < ANCHO * ALTO && duro(q) && !grupo.has(q)) { grupo.set(q, n); c.push(q); } } }
+  const l = [...grupo]; for (const [a, ga] of l) for (const [b, gb] of l) if (ga !== gb) assert(Math.max(Math.abs(a % ANCHO - b % ANCHO), Math.abs((a / ANCHO | 0) - (b / ANCHO | 0))) > 3, 'muros muy juntos en ' + m.nombre);
+}
+assert(!Object.hasOwn(vista(crear(0), 0, 'cargador', LL), 'cu'), 'cu es solo la cuenta regresiva'); // si se repite el nombre, el pitido suena sin parar
 { // orugas: izquierda adelante gira a la derecha (horario); ambas avanzan
   const e = crear(0); accion(e, 0, 'piloto', { i: 1, d: -1 }); correr(e, .5); assert(e.tanques[0].a > .3);
   const f = crear(0), x = f.tanques[0].x; accion(f, 0, 'piloto', { i: 1, d: 1 }); correr(f, 1); assert(f.tanques[0].x > x + 50); assert(Math.abs(f.tanques[0].a) < .01);
@@ -46,7 +51,7 @@ for (const m of MAPAS) { // mapas bien formados y con camino entre bases sin rom
   assert.equal(eventosPara([{ k: 'roto', eq: 0, m: 'to' }], 0, 'cargador', CON[0])[0].m, undefined);
   assert.equal(eventosPara([{ k: 'tiro', eq: 1, x: 5, y: 5 }], 0, 'vigia', CON[0])[0].x, undefined);
 }
-assert.equal(sector(Math.PI / 2, 12), 3); assert.equal(sector(-Math.PI / 2, 12), 9); assert.equal(sector(Math.PI, 8), 4); assert.equal(coord(0, 0), 'A1'); assert.equal(coord(959, 559), 'L7');
+assert.equal(sector(Math.PI / 2, 12), 3); assert.equal(sector(-Math.PI / 2, 12), 9); assert.equal(sector(Math.PI, 8), 4); assert.equal(coord(0, 0), 'A1'); assert.equal(coord(ANCHO * 40 - 1, ALTO * 40 - 1), 'R11');
 
 /* robots torpes que buscan camino: sirven para medir balance y que ninguna ronda se cuelgue */
 function robot(e, eq, tr, mem) {

@@ -17,7 +17,7 @@ export function lienzo(caja, cl = '') { // canvas 2D que siempre llena su caja
 export function svg(t, cl = '') { const d = document.createElement('div'); d.className = 'svg ' + cl; d.innerHTML = t; return d; } // solo para dibujos fijos, nunca con texto de jugadores
 
 /* ── telémetro: qué tan lejos está lo que hay en el centro ── */
-export function distancia(mapa, x, y, a, en, tope = 700) {
+export function distancia(mapa, x, y, a, en, tope = 1100) {
   const c = Math.cos(a), s = Math.sin(a);
   for (let d = 18; d < tope; d += 4) { const px = x + c * d, py = y + s * d; if (px < 0 || py < 0 || px >= MUNDO.W || py >= MUNDO.H) return d; const q = mapa[(py / C | 0) * ANCHO + (px / C | 0)]; if (q === '#' || q === 'b') return d; for (const e of en) if (Math.hypot(e[1] - px, e[2] - py) < 15) return d; }
   return tope;
@@ -34,19 +34,18 @@ const bloque = (x, [a, b, w, q], r = 12, inc = .035) => { const i = w * inc; x.b
 export function tornillo(x, px, py, r = 5) { const g = x.createRadialGradient(px - r * .4, py - r * .4, 0, px, py, r); g.addColorStop(0, '#a9a497'); g.addColorStop(1, '#3a3731'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); x.strokeStyle = '#14120f'; x.lineWidth = r * .32; x.beginPath(); x.moveTo(px - r * .6, py - r * .4); x.lineTo(px + r * .6, py + r * .4); x.stroke(); }
 export function placa(x, t, px, py, tam) { x.font = `${tam}px Estencil`; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = x.measureText(t).width + tam; x.fillStyle = '#0c0b0a'; x.fillRect(px - w / 2 - 1.5, py - tam * .72 - 1.5, w + 3, tam * 1.44 + 3); x.fillStyle = '#d9d2bd'; x.fillRect(px - w / 2, py - tam * .72, w, tam * 1.44); x.fillStyle = '#15120e'; x.fillText(t, px, py + tam * .06); }
 
-export function ventanas(w, h) { const a = Math.round(h * .6), m = 14, s = w * .325; return { centro: [m, 12, w - m * 2, a - 22], izq: [m, a + 14, s - 8, h - a - 28], der: [w - m - s + 8, a + 14, s - 8, h - a - 28], reloj: [s + 12, a + 2, w - s * 2 - 24, h - a - 4] }; }
+export const ventana = (w, h) => [13, 13, w - 26, h - 26]; // un solo periscopio ancho que aprovecha todo el puesto
 export function periscopio(L, v, claves, hp) {
-  const { cx: x, w, h: hh } = L; L.limpiar(); goma(x, w, hh); const vs = [v.centro, v.izq, v.der];
+  const { cx: x, w, h: hh } = L; L.limpiar(); goma(x, w, hh); const vs = [v];
   for (const q of vs) { bloque(x, [q[0] - 7, q[1] - 7, q[2] + 14, q[3] + 14], 17); const g = x.createLinearGradient(0, q[1] - 7, 0, q[1] + q[3] + 7); g.addColorStop(0, '#5c5951'); g.addColorStop(.12, '#2c2a26'); g.addColorStop(.9, '#1a1815'); g.addColorStop(1, '#6a665c'); x.fillStyle = g; x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1.5; x.stroke(); }
   x.globalCompositeOperation = 'destination-out'; for (const q of vs) { bloque(x, q); x.fillStyle = '#000'; x.fill(); } x.globalCompositeOperation = 'source-over';
-  vs.forEach((q, i) => {
+  vs.forEach(q => {
     x.save(); bloque(x, q); x.clip(); x.fillStyle = 'rgba(96,140,112,.13)'; x.fillRect(...q);
     const [a, b, qw, qh] = q; for (const [g, f] of [[x.createLinearGradient(a, 0, a + 26, 0), 0], [x.createLinearGradient(a + qw, 0, a + qw - 26, 0), 0], [x.createLinearGradient(0, b, 0, b + 24), 0], [x.createLinearGradient(0, b + qh, 0, b + qh - 18), 0]]) { void f; g.addColorStop(0, 'rgba(0,0,0,.72)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(...q); }
     x.fillStyle = 'rgba(235,255,240,.07)'; x.beginPath(); x.moveTo(a + qw * .12, b); x.lineTo(a + qw * .3, b); x.lineTo(a + qw * .14, b + qh); x.lineTo(a - qw * .04, b + qh); x.fill(); x.fillRect(a, b + qh * .06, qw, 2);
-    if (!i || hp <= 45) rajar(x, a + qw / 2, b + qh / 2, i ? qh * .8 : qh, i ? 1 : rajas(hp)); x.restore(); bloque(x, q); x.strokeStyle = 'rgba(0,0,0,.9)'; x.lineWidth = 3; x.stroke();
+    rajar(x, a + qw / 2, b + qh / 2, Math.min(qw, qh), rajas(hp)); x.restore(); bloque(x, q); x.strokeStyle = 'rgba(0,0,0,.9)'; x.lineWidth = 3; x.stroke();
   });
-  const n = claves.length, l = n > 8 ? [0, 10, 2] : [0, 7, 1], t = n > 8 ? 15 : 12; vs.forEach((q, i) => placa(x, claves[l[i]], q[0] + q[2] / 2, i ? hh - 8 : q[1] - 1, t));
-  for (const [a, b] of [[8, 8], [w - 8, 8], [8, hh * .6 + 1], [w - 8, hh * .6 + 1]]) tornillo(x, a, b, 5);
+  placa(x, claves[0], v[0] + v[2] / 2, 11, claves.length > 8 ? 15 : 12); for (const [a, b] of [[8, 8], [w - 8, 8], [8, hh - 8], [w - 8, hh - 8]]) tornillo(x, a, b, 5);
 }
 /* tubo óptico: todo negro menos el círculo (o los dos círculos de unos binoculares) */
 export function ocular(L, circ, R, hp, tinte) {

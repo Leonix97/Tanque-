@@ -58,10 +58,10 @@ button.tele { width: 100%; }
 .tira { margin: 0 7px 4px; padding: 7px 10px; font-weight: 800; font-size: 19px; line-height: 1.1; text-align: center; box-shadow: inset 0 0 0 2px var(--tinta); } .tira.orden { background: var(--neutro); } .tira.caido { background: var(--rojo); color: var(--hueso); }
 .cuerpo { flex: 1; min-height: 0; padding: 4px 11px 14px; display: grid; gap: 9px; }
 .vista { position: relative; min-height: 0; min-width: 0; background: #000; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 3px #1a1815, 0 0 0 5px #8a867a, 0 5px 10px 4px rgba(0, 0, 0, .45); touch-action: none; } .vista canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .mascara { pointer-events: none; }
-.svg svg { width: 100%; height: 100%; display: block; } .metales { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; } .dib { position: absolute; inset: 0; } .relojito { position: absolute; }
+.svg svg { width: 100%; height: 100%; display: block; } .metales { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; } .dib { position: absolute; inset: 0; } .relojito { grid-area: r; position: relative; min-width: 0; min-height: 0; } .relojito canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mando { position: relative; touch-action: none; cursor: grab; min-height: 0; min-width: 0; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .5)); } .mando.on { cursor: grabbing; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)) brightness(1.12); }
 .falla { display: none; position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%) rotate(-4deg); font: 24px/1 Estencil; background: var(--rojo); color: var(--hueso); padding: 5px 12px; box-shadow: 0 0 0 2px var(--tinta); pointer-events: none; } .roto .falla { display: block; animation: parpadeo .7s steps(2) infinite; } @keyframes parpadeo { 50% { opacity: .55; } }
-.piloto:is(.cuerpo) { grid: "v v" 1fr "o o" auto "i d" minmax(165px, 34%) / 1fr 1fr; } .piloto .vista { grid-area: v; } .ti { grid-area: i; } .td { grid-area: d; }
+.piloto:is(.cuerpo) { grid: "v v v" 1fr "o o o" auto "i r d" minmax(150px, 27%) / 1fr 1.05fr 1fr; } .piloto .vista { grid-area: v; } .ti { grid-area: i; } .td { grid-area: d; }
 .grito { grid-area: o; text-align: center; font: min(21px, 5.6vw)/1.1 Estencil; padding: 7px 4px 6px; white-space: nowrap; overflow: hidden; background: #14120f; color: #8f8a7c; box-shadow: 0 0 0 2px #3a3731; } .grito.on { color: #ff8a5c; text-shadow: 0 0 9px #ff4a1c; }
 .artillero:is(.cuerpo) { grid: "v v v" 1fr "t a f" minmax(136px, 27%) / 1.25fr .85fr 1fr; } .artillero .vista { grid-area: v; } .manubrio { grid-area: t; } .azimut { grid-area: a; min-width: 0; position: relative; } .azimut canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fuego { grid-area: f; display: grid; justify-items: center; align-content: center; gap: 1px; background: repeating-linear-gradient(-45deg, #e2b800 0 11px, #17140f 11px 22px); box-shadow: inset 0 0 0 7px #35322b, 0 0 0 2px #12110f, 0 4px 5px 2px rgba(0, 0, 0, .5); border-radius: 9px; touch-action: none; min-width: 0; overflow: hidden; }
@@ -97,7 +97,7 @@ button.tele { width: 100%; }
 /* ── celular echado ── */
 @media (orientation: landscape) and (max-height: 540px) {
   .cab { padding-block: 7px 2px; } .cab h1 { font-size: 19px; padding: 4px 8px 3px; } .cab .menu { height: 32px; } .vida { height: 26px; } .tira { padding: 3px 10px; font-size: 17px; } .cuerpo { padding-bottom: 11px; }
-  .piloto:is(.cuerpo) { grid: "i v d" 1fr "i o d" auto / minmax(110px, 1fr) 2.4fr minmax(110px, 1fr); } .grito { font-size: 17px; padding: 4px; }
+  .piloto:is(.cuerpo) { grid: "i v r" 1fr "i v d" 1.7fr "o o o" auto / 104px 1fr 104px; } .piloto:is(.cuerpo) .grito { padding: 2px; } .grito { font-size: 17px; padding: 4px; }
   .artillero:is(.cuerpo) { grid: "t v f" 1.4fr "t v a" 1fr / 1fr 1.6fr .8fr; } .aro { width: 78px; }
   .cargador:is(.panel) { grid: "l l" auto "b f" 1fr "b e" 70px / 1.15fr 1fr; } .letrero { min-height: 34px; font-size: 20px; padding: 5px; } .bala small { display: none; }
   .vigia:is(.cuerpo) { grid: "v s" 1fr "v r" auto / 1fr 200px; } .vigia .selector { grid-template-columns: 1fr; } .dual .selector { min-height: 38px; } .dual .selector button { font-size: 17px; } .lectura b { font-size: 28px; }

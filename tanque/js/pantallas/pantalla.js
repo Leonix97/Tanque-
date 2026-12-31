@@ -27,11 +27,11 @@ export default function (raiz, cli) {
         }).filter(Boolean), ...s.es[eq].ro.map(m => h('li.averia', null, MODULOS[m] + (m === 'ra' ? ' ROTO' : ' ROTA')))));
       }
       if (ronda !== cli.sala.ronda) { ronda = cli.sala.ronda; fantasma.fill(null); }
-      mu.mapa(cli.mapa, ronda); mu.escena(p, dt, { escala: 1.4, bruma: [4000, 9000] }); mu.verArena();
+      mu.mapa(cli.mapa, ronda); mu.escena(p, dt, { escala: 2, bruma: [4000, 9000] }); mu.verArena();
       sacude *= Math.exp(-dt * 7); mu.cv.style.transform = sacude > .3 ? `translate(${(Math.random() - .5) * sacude}px,${(Math.random() - .5) * sacude}px)` : '';
       const x = L.cx, tam = Math.max(15, L.w * .022); L.limpiar(); x.textAlign = 'center'; x.lineWidth = tam * .28; x.lineJoin = 'round'; x.strokeStyle = '#15120E';
       const letra = (q, px, py, c, k = 1) => { x.font = `${tam * k}px Estencil`; x.fillStyle = c; x.strokeText(q, px, py); x.fillText(q, px, py); };
-      for (const e of p.en) { fantasma[e[0]] = [e[1], e[2]]; const [a, b] = mu.proyectar(e[1], e[2], 46); letra(EQUIPOS[e[0]].nombre, a, b, EQUIPOS[e[0]].color, .8); }
+      for (const e of p.en) { fantasma[e[0]] = [e[1], e[2]]; const [a, b] = mu.proyectar(e[1], e[2], 62); letra(EQUIPOS[e[0]].nombre, a, b, EQUIPOS[e[0]].color, .8); }
       for (let eq = 0; eq < N; eq++) if (s.hp[eq] > 0 && fantasma[eq] && !p.en.some(e => e[0] === eq)) letra('?', ...mu.proyectar(...fantasma[eq], 6), EQUIPOS[eq].color, 1.8);
       ch = ch.filter(c => t - c.t < 1100); for (const c of ch) { const f = (t - c.t) / 1100, [a, b] = mu.proyectar(c.x, c.y, 30); x.globalAlpha = 1 - f * f; letra(c.txt, a, b - f * 40, '#FFF8E7', 1.3); } x.globalAlpha = 1;
     },

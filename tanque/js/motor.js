@@ -173,7 +173,7 @@ export function paso(e, dt, trip) {
     const o = cercano(e, t.eq);
     if (o && (t.tAlerta -= dt) <= 0) {
       t.tAlerta = B.alertaCada; const dist = Math.hypot(o.x - t.x, o.y - t.y);
-      t.alerta = { rel: r3(norm(Math.atan2(o.y - t.y, o.x - t.x) - t.a)), d: dist < 200 ? 0 : dist < 420 ? 1 : 2, t: e.t }; if (!tr.vigia) e.ev.push({ k: 'ruido', eq: t.eq });
+      t.alerta = { rel: r3(norm(Math.atan2(o.y - t.y, o.x - t.x) - t.a)), d: dist < 260 ? 0 : dist < 560 ? 1 : 2, t: e.t }; if (!tr.vigia) e.ev.push({ k: 'ruido', eq: t.eq });
     }
     /* cajas */
     e.cajas = e.cajas.filter(c => {
@@ -285,7 +285,7 @@ export function vista(e, eq, rol, tr, arena) {
     s.ro = t.mod.to ? ['to'] : [];
     s.cg = tr.cargador ? null : t.paso === 3 ? 1 : r3(t.t / B.recargaAuto); s.tb = r1(t.traba);
   } else if (rol === 'cargador') {
-    s.ps = t.paso; s.pg = t.paso === 1.5 ? r3(t.t / BALAS[t.bala].empuje) : 0; s.bl = t.bala; s.cu = [t.cupo.gorda, t.cupo.pollo];
+    s.ps = t.paso; s.pg = t.paso === 1.5 ? r3(t.t / BALAS[t.bala].empuje) : 0; s.bl = t.bala; s.mu = [t.cupo.gorda, t.cupo.pollo]; // ojo: «cu» es la cuenta regresiva
     s.co = Math.round(t.calor); s.so = t.sobre ? 1 : 0;
     s.nr = Object.values(t.mod).filter(Boolean).length; s.se = t.sel; s.pr = r3(t.prog / (t.sel === 'casco' ? B.golpesParche : B.golpesArreglo));
     s.bq = r1(t.bloq); s.tu = r3(t.turbo); s.tt = t.tTurbo > 0 ? 1 : 0; s.pa = t.parche >= B.parcheMax ? 1 : 0;
@@ -320,4 +320,4 @@ export function eventosPara(evs, eq, rol, tr) {
 /* índice de la clave (reloj o animal) para un ángulo relativo al frente */
 export const sector = (rel, n) => ((Math.round(rel / (TAU / n)) % n) + n) % n;
 /* coordenada tipo «C4» (cuadros de 2×2 casillas) */
-export const coord = (x, y) => 'ABCDEFGHIJKL'[lim(x / (C * 2) | 0, 0, ANCHO / 2 - 1)] + (lim(y / (C * 2) | 0, 0, ALTO / 2 - 1) + 1);
+export const coord = (x, y) => 'ABCDEFGHIJKLMNOPQR'[lim(x / (C * 2) | 0, 0, ANCHO / 2 - 1)] + (lim(y / (C * 2) | 0, 0, ALTO / 2 - 1) + 1);

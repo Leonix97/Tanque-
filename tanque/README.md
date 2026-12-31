@@ -15,7 +15,7 @@ El anfitrión puede quedarse como pantalla de la arena o tomar un puesto. Mientr
 
 | Puesto | Hace | No sabe |
 |---|---|---|
-| Piloto (obligatorio) | Mueve cada oruga con una palanca y mira por tres periscopios | Qué pasa a los lados y atrás, salvo por la alarma de ruido |
+| Piloto (obligatorio) | Mueve cada oruga con una palanca y mira por el periscopio | Qué pasa a los lados y atrás, salvo por la alarma de ruido |
 | Artillero (obligatorio) | Gira la torreta con el manubrio y dispara por la mira (×3 y ×8, con telémetro) | Nada fuera de la mira, ni si está cargado cuando hay cargador |
 | Cargador | Baja la palanca, arrastra la bala al cañón, sube la palanca y enfría con el extractor. En el **taller** repara con la llave, parcha y suelta el turbo | Todo lo demás, incluso qué se rompió |
 | Vigía | Radar de pulso (se toca un eco para medirlo) y binoculares | No puede hacer nada más que avisar |

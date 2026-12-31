@@ -7,7 +7,7 @@ import { lienzo, ocular, distancia, tornillo, rajas, METROS } from '../instrumen
 import { h, marco, poner, clase, decir, tocar } from '../ui.js';
 import { sonar } from '../sonido.js';
 
-const TAU = Math.PI * 2, C = B.casilla, N = 300, ALC = 440, norm = a => Math.atan2(Math.sin(a), Math.cos(a)); let modo = 'radar';
+const TAU = Math.PI * 2, C = B.casilla, N = 340, ALC = 620, norm = a => Math.atan2(Math.sin(a), Math.cos(a)); let modo = 'radar';
 export default function (raiz, cli) {
   const m = marco(raiz, cli, 'vigia'), caja = h('div.vista'), dir = h('b'), nota = h('small'), mu = mundo();
   const br = tocar(h('button', null, 'RADAR'), () => elegir('radar')), bb = tocar(h('button', null, 'BINOCULARES'), () => elegir('bino'));
@@ -54,7 +54,7 @@ export default function (raiz, cli) {
   function bino(t, s, p, dt) {
     if (G.h < 60) return;
     const [, X, Y, a] = p.yo, nc = cli.sala.aj.claves, cl = CLAVES[nc]; if (mira === null) mira = a; const w = G.w, hh = G.h, R = Math.min(w / 3.35, hh / 2 - 14), sep = Math.min(R * .64, w / 2 - R - 12), ci = [[w / 2 - sep, hh / 2], [w / 2 + sep, hh / 2]], hp = s.hp[cli.mio.eq], k = 'b' + L.v + rajas(hp); if (k !== llave) { llave = k; ocular(L, ci, R, hp, 'rgba(80,110,130,.07)'); }
-    const an = 2 * (R + sep), v = [w / 2 - an / 2, hh / 2 - R, an, R * 2]; mu.mapa(cli.mapa, cli.sala.ronda); mu.escena(p, dt, { foco: [X + Math.cos(mira) * 230, Y + Math.sin(mira) * 230, 270], bruma: [150, B.vistaBinocular * 1.12] }); mu.ver({ x: X, y: Y, alto: 16.3, a: mira + Math.sin(t / 900) * .0022, inc: -.012 + Math.sin(t / 700) * .0018, h: .52 }, v);
+    const an = 2 * (R + sep), v = [w / 2 - an / 2, hh / 2 - R, an, R * 2]; mu.mapa(cli.mapa, cli.sala.ronda); mu.escena(p, dt, { foco: [X + Math.cos(mira) * 290, Y + Math.sin(mira) * 290, 330], bruma: [150, B.vistaBinocular * 1.12] }); mu.ver({ x: X, y: Y, alto: 16.3, a: mira + Math.sin(t / 900) * .0022, inc: -.012 + Math.sin(t / 700) * .0018, h: .52 }, v);
     const x = G.cx, cx = w / 2, cy = hh / 2; G.limpiar(); x.strokeStyle = 'rgba(10,10,8,.8)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(cx - R * .5, cy); x.lineTo(cx + R * .5, cy); x.moveTo(cx, cy - R * .12); x.lineTo(cx, cy + R * .3); for (let i = -5; i <= 5; i++) { const q = i * R * .1; x.moveTo(cx + q, cy - (i % 5 ? 5 : 10)); x.lineTo(cx + q, cy + (i % 5 ? 0 : 6)); } x.stroke();
     poner(dir, decir(nc, sector(mira - a, cl.length))); poner(nota, `${Math.round(distancia(cli.mapa, X, Y, mira, p.en) * METROS / 10) * 10} metros · desliza para girar`);
   }

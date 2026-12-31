@@ -6,6 +6,7 @@ import { MUNDO } from './motor.js';
 import * as M from './modelos.js';
 
 const C = B.casilla, { W, H } = MUNDO, BRUMA = '#cdbf9c';
+const AMPLIO = Math.hypot(W, H) * .56; // radio de sombra para ver la arena entera
 const SOL = new T.Vector3(-.62, .56, -.55).normalize(); // sol bajo de la tarde: sombras largas
 let uno = null;
 export function mundo() { return uno || (uno = new Mundo()); }
@@ -18,7 +19,7 @@ class Mundo {
     this.k = Math.min(1.6, devicePixelRatio || 1); this.lento = 0; this.w = this.h = 1;
     const s = this.s = new T.Scene(); s.fog = new T.Fog(BRUMA, 60, 420);
     s.add(new T.HemisphereLight('#bfd3ea', '#b39a6c', 2.05)); const sol = this.sol = new T.DirectionalLight('#ffe3b4', 4.1); sol.castShadow = true;
-    Object.assign(sol.shadow.camera, { near: 10, far: 1700 }); sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; s.add(sol, sol.target); this.luz(W / 2, H / 2, 600);
+    Object.assign(sol.shadow.camera, { near: 10, far: 2600 }); sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; s.add(sol, sol.target); this.luz(W / 2, H / 2, AMPLIO);
     this.cielo = new T.Mesh(new T.SphereGeometry(3000, 32, 20), new T.MeshBasicMaterial({ map: M.tex.cielo(), side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })); this.cielo.renderOrder = -3;
     const ct = M.tex.cerros(); this.cerros = new T.Mesh(new T.CylinderGeometry(2600, 2600, 520, 48, 1, true), new T.MeshBasicMaterial({ map: ct, side: T.BackSide, transparent: true, fog: false, depthWrite: false, toneMapped: false })); this.cerros.renderOrder = -2; s.add(this.cielo, this.cerros);
     const ts = M.tex.suelo(), suelo = new T.Mesh(new T.PlaneGeometry(W, H).rotateX(-Math.PI / 2), new T.MeshPhongMaterial({ map: ts, bumpMap: ts, bumpScale: 2, shininess: 2, specular: '#111' })); suelo.position.set(W / 2, 0, H / 2); suelo.receiveShadow = true; s.add(suelo);
@@ -30,14 +31,14 @@ class Mundo {
     this.tan = EQUIPOS.map((_, eq) => { const t = M.tanque(eq, this.m.tan), so = new T.Mesh(new T.PlaneGeometry(50, 46).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: this.sombraT, transparent: true, depthWrite: false })); so.position.set(-1, .3, 0); so.renderOrder = -.9; so.material.opacity = .7; t.g.add(so); t.g.visible = false; s.add(t.g); t.x = null; return t; });
     this.res = new T.Group(); this.res.visible = false; s.add(this.res);
     this.balas = new Map(); this.cajas = new Map(); this.chis = Array.from({ length: 110 }, () => { const p = new T.Sprite(new T.SpriteMaterial({ map: this.tHumo, transparent: true, depthWrite: false })); p.visible = false; s.add(p); return p; }); this.nCh = 0;
-    this.cam = new T.PerspectiveCamera(50, 1, .6, 6000); this.filas = ''; this.ronda = -1; this.v3 = new T.Vector3(); this.fuegos = [];
+    this.cam = new T.PerspectiveCamera(50, 1, .6, 9000); this.filas = ''; this.ronda = -1; this.v3 = new T.Vector3(); this.fuegos = [];
   }
   /* El sol sigue a quien mira: toda la nitidez de la sombra se gasta en lo que tiene cerca. */
   luz(x, z, r) {
     const s = this.sol, c = s.shadow.camera, d = SOL, R = this.v3b || (this.v3b = new T.Vector3()), U = this.v3c || (this.v3c = new T.Vector3()), F = this.v3d || (this.v3d = new T.Vector3()), paso = 2 * r / 2048;
     if (c.right !== r) { c.left = c.bottom = -r; c.right = c.top = r; c.updateProjectionMatrix(); s.shadow.normalBias = r > 400 ? .8 : .35; s.shadow.radius = r > 400 ? 1.6 : 2.6; }
     F.set(x, 0, z); R.set(0, 1, 0).cross(d).normalize(); U.copy(d).cross(R).normalize(); const a = F.dot(R), b = F.dot(U); F.addScaledVector(R, Math.round(a / paso) * paso - a).addScaledVector(U, Math.round(b / paso) * paso - b); // se mueve a saltos de un punto para que el borde no tiemble
-    s.target.position.copy(F); s.position.copy(F).addScaledVector(d, 800);
+    s.target.position.copy(F); s.position.copy(F).addScaledVector(d, 1200);
   }
   /* oscuridad de contacto: donde el suelo se junta con un muro o un arbusto llega menos luz del cielo */
   contacto(filas) {
@@ -47,7 +48,7 @@ class Mundo {
   }
   talud(ts) { // terraplén que cierra el campo
     const mat = new T.MeshLambertMaterial({ map: ts, color: '#e8dcc0' });
-    const lado = (largo, x, z, ry) => { const pos = [], uv = [], N = 60; for (let i = 0; i < N; i++) for (const [a, h, b, h2] of [[0, 0, 26, 1], [26, 1, 48, .9], [48, .9, 110, 0]]) { const e = j => 21 + 4 * Math.sin(j * .31 + x) + 2.5 * Math.sin(j * .83 + z), x0 = -largo / 2 + largo * i / N, x1 = -largo / 2 + largo * (i + 1) / N; const q = [[x0, h * e(i), a], [x0, h2 * e(i), b], [x1, h2 * e(i + 1), b], [x0, h * e(i), a], [x1, h2 * e(i + 1), b], [x1, h * e(i + 1), a]]; for (const v of q) { pos.push(...v); uv.push(v[0] / 960, (v[2] + v[1]) / 560); } }
+    const lado = (largo, x, z, ry) => { const pos = [], uv = [], N = Math.round(largo / 20); for (let i = 0; i < N; i++) for (const [a, h, b, h2] of [[0, 0, 26, 1], [26, 1, 48, .9], [48, .9, 110, 0]]) { const e = j => 21 + 4 * Math.sin(j * .31 + x) + 2.5 * Math.sin(j * .83 + z), x0 = -largo / 2 + largo * i / N, x1 = -largo / 2 + largo * (i + 1) / N; const q = [[x0, h * e(i), a], [x0, h2 * e(i), b], [x1, h2 * e(i + 1), b], [x0, h * e(i), a], [x1, h2 * e(i + 1), b], [x1, h * e(i + 1), a]]; for (const v of q) { pos.push(...v); uv.push(v[0] / 1440, (v[2] + v[1]) / 880); } }
       const b = new T.BufferGeometry(); b.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); b.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); b.computeVertexNormals(); const m = new T.Mesh(b, mat); m.position.set(x, 0, z); m.rotation.y = ry; m.receiveShadow = true; this.s.add(m); };
     mat.side = T.DoubleSide; lado(W + 220, W / 2, H, 0); lado(W + 220, W / 2, 0, Math.PI); lado(H + 220, W, H / 2, Math.PI / 2); lado(H + 220, 0, H / 2, -Math.PI / 2);
   }
@@ -72,7 +73,7 @@ class Mundo {
       else if (c === 'b') { lad.push([uvCaja(new T.BoxGeometry(C, 17, C), .5), '#fff', x, 8.5, z]); for (let k = 0; k < 5; k++) lad.push([new T.BoxGeometry(M.az(5, 12), M.az(1.5, 5), 5), '#e8d8cc', x + M.az(-14, 14), 18, z + (k % 2 ? 17 : -17)]); }
       else if (c === 'l') { const q = new T.PlaneGeometry(C + 8, C + 8, 1, 1).rotateX(-Math.PI / 2); lod.push([q, '#fff', x, .25 + (i % 3) * .05, z]); }
       else if (c === 'v') for (let k = 0; k < 14; k++) { ob.position.set(x + M.az(-15, 15), M.az(6, 14), z + M.az(-15, 15)); ob.rotation.set(k % 3 ? M.az(-.35, .35) : M.az(-1.4, -.9), M.az(3.1), 0); const e = M.az(16, 26); ob.scale.set(e, e * M.az(.8, 1.05), 1); ob.updateMatrix(); hojas.push(ob.matrix.clone()); }
-      if (c === '.' && r < .75) for (let k = 0; k < 4; k++) { const px = x + M.az(-18, 18), pz = z + M.az(-18, 18), e = M.az(2.2, 5); for (const ry of [0, 1.57]) { ob.position.set(px, e / 2 - .2, pz); ob.rotation.set(0, ry + r * 3, 0); ob.scale.set(e, e, 1); ob.updateMatrix(); pasto.push(ob.matrix.clone()); } }
+      if (c === '.' && r < .5) for (let k = 0; k < 4; k++) { const px = x + M.az(-18, 18), pz = z + M.az(-18, 18), e = M.az(2.2, 5); for (const ry of [0, 1.57]) { ob.position.set(px, e / 2 - .2, pz); ob.rotation.set(0, ry + r * 3, 0); ob.scale.set(e, e, 1); ob.updateMatrix(); pasto.push(ob.matrix.clone()); } }
       if (o[i] === 'b' && c === '.') { for (let k = 0; k < 16; k++) cas.push([new T.BoxGeometry(M.az(2, 7), M.az(1.5, 4), M.az(2, 5)).rotateY(M.az(3)).rotateZ(M.az(-.5, .5)), ['#8f4c36', '#a35a40', '#8c7e6b'][k % 3], x + M.az(-17, 17), M.az(.4, 2.2), z + M.az(-17, 17)]); if (antes && antes[i] === 'b') this.humareda(x, 8, z, 9, 26, '#a8907a', 1100); }
     }
     const add = (l, m, som, su = 0) => { if (!l.length) return; const q = new T.Mesh(M.fundir(l, su), m); if (m === this.m.lod) q.renderOrder = -1.5; q.castShadow = som; q.receiveShadow = true; g.add(q); };
@@ -97,7 +98,7 @@ class Mundo {
 
   /* p = foto interpolada (yo, en, ba, ca). op.propio: qué partes del tanque propio se ven desde ese puesto */
   escena(p, dt, { propio = null, escala = 1, bruma = [60, 420], foco = null } = {}) {
-    if (foco) this.luz(...foco); else this.luz(W / 2, H / 2, 600);
+    if (foco) this.luz(...foco); else this.luz(W / 2, H / 2, AMPLIO);
     this.nS = (this.nS || 0) + 1; if (this.lento < .024 || this.nS % 3 === 0) this.r.shadowMap.needsUpdate = true; // en celulares lentos la sombra se refresca menos
     this.s.fog.near = bruma[0]; this.s.fog.far = bruma[1]; const l = propio === 'piloto' ? [p.yo, ...p.en] : p.en, vistos = new Set();
     for (const [eq, x, y, a, to] of l) {
@@ -126,7 +127,7 @@ class Mundo {
   }
   verArena() { // cámara alta e inclinada que siempre encuadra todo el campo
     const c = this.cam, f = this.w + 'x' + this.h; c.aspect = this.w / this.h; c.fov = 32; c.near = 20;
-    if (this.enc !== f) { this.enc = f; const inc = 1.02; let a = 300, b = 6000; for (let i = 0; i < 22; i++) { const d = (a + b) / 2; let ok = true; c.position.set(W / 2, Math.sin(inc) * d, H / 2 + Math.cos(inc) * d); c.lookAt(W / 2, 0, H / 2 + 12); c.updateProjectionMatrix(); c.updateMatrixWorld(); for (const [x, z] of [[-14, -14], [W + 14, -14], [-14, H + 14], [W + 14, H + 14]]) { const v = this.v3.set(x, 0, z).project(c); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) ok = false; } if (ok) b = d; else a = d; } this.dis = b; }
+    if (this.enc !== f) { this.enc = f; const inc = 1.02; let a = 300, b = 9000; for (let i = 0; i < 22; i++) { const d = (a + b) / 2; let ok = true; c.position.set(W / 2, Math.sin(inc) * d, H / 2 + Math.cos(inc) * d); c.lookAt(W / 2, 0, H / 2 + 12); c.updateProjectionMatrix(); c.updateMatrixWorld(); for (const [x, z] of [[-14, -14], [W + 14, -14], [-14, H + 14], [W + 14, H + 14]]) { const v = this.v3.set(x, 0, z).project(c); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) ok = false; } if (ok) b = d; else a = d; } this.dis = b; }
     const inc = 1.02; c.position.set(W / 2, Math.sin(inc) * this.dis, H / 2 + Math.cos(inc) * this.dis); c.up.set(0, 1, 0); c.lookAt(W / 2, 0, H / 2 + 12); c.updateProjectionMatrix(); this.pintar(0, 0, this.w, this.h);
   }
   pintar(x, y, w, h) { this.cielo.position.copy(this.cam.position); this.cerros.position.set(this.cam.position.x, 150, this.cam.position.z); const r = this.r; r.setScissorTest(true); r.setViewport(x, this.h - y - h, w, h); r.setScissor(x, this.h - y - h, w, h); r.render(this.s, this.cam); }

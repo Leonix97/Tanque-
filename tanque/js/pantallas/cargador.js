@@ -38,7 +38,7 @@ export default function (raiz, cli) {
       poner(estado, s.so ? '¡CAÑÓN AL ROJO! ABRE EL EXTRACTOR' : s.ps === 3 ? '¡LISTO! GRITA «CARGADO»' : s.ps === 0 ? 'VACÍO: BAJA LA PALANCA' : s.ps === 1 ? 'ARRASTRA UNA BALA AL CAÑÓN' : s.ps === 2 ? 'SUBE LA PALANCA' : 'EMPUJANDO…');
       const q = s.ps === 1.5 ? s.pg : 1; casq.style.display = s.ps > 1 ? '' : 'none'; casq.setAttribute('transform', `translate(220 108) scale(${1.3 - q * .32}) translate(-220 -108)`);
       guia.style.display = s.ps === 0 || s.ps === 2 ? '' : 'none'; guia.setAttribute('transform', s.ps === 2 ? 'rotate(180 86 112)' : ''); clase(pal, 'pide', s.ps === 1); clase(can, 'humea', s.ps === 0 && s.co > 0); clase(can, 'caliente', s.so);
-      for (const k in balas) { const c = k === 'clasica' ? '∞' : s.cu[k === 'gorda' ? 0 : 1]; poner(balas[k].n, c); balas[k].b.disabled = s.ps !== 1 || c === 0; }
+      for (const k in balas) { const c = k === 'clasica' ? '∞' : s.mu[k === 'gorda' ? 0 : 1]; poner(balas[k].n, c); balas[k].b.disabled = s.ps !== 1 || c === 0; }
       ter.fijar(s.co / 100); clase(soplar, 'sobre', s.so); poner(tc, 'EXTRACTOR');
     }, quitar() { document.querySelectorAll('.fantasma').forEach(e => e.remove()); }
   };
