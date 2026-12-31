@@ -13,10 +13,9 @@ import piloto from './pantallas/piloto.js';
 import artillero from './pantallas/artillero.js';
 import cargador from './pantallas/cargador.js';
 import vigia from './pantallas/vigia.js';
-import mecanico from './pantallas/mecanico.js';
 import pantalla from './pantallas/pantalla.js';
 
-const PANT = { lobby, resumen, piloto, artillero, cargador, vigia, mecanico, pantalla };
+const PANT = { lobby, resumen, piloto, artillero, cargador, vigia, pantalla };
 const $ = id => document.getElementById(id), raiz = $('app'), capa = $('capa'), velo = $('velo');
 const mem = (donde, k, v) => { try { if (v === undefined) return donde.getItem(k); if (v === null) donde.removeItem(k); else donde.setItem(k, v); } catch (_) { } return null; };
 const SS = window.sessionStorage, LS = window.localStorage;
@@ -104,7 +103,7 @@ addEventListener('hashchange', () => location.reload());
 /* ── pantallas ── */
 let viva = null, actual = '';
 function montar() {
-  const S = cli.sala, y = cli.mio, k = S.fase === 'lobby' || !y.rol ? 'lobby' : S.fase === 'fin' ? 'resumen' : y.rol, llave = k + '|' + y.eq;
+  const S = cli.sala, y = cli.mio, k = S.fase === 'lobby' || !y.rol ? 'lobby' : S.fase === 'fin' ? 'resumen' : S.fuera.includes(y.eq) ? 'pantalla' : y.rol, llave = k + '|' + y.eq;
   if (llave === actual) return; actual = llave;
   if (viva) viva.quitar(); raiz.replaceChildren(); raiz.className = 'p-' + k; raiz.style.setProperty('--eq', y.eq >= 0 && k !== 'lobby' ? EQUIPOS[y.eq].color : 'var(--neutro)');
   if (PANT[k] === lobby || k === 'resumen') scrollTo(0, 0); else { cli.foto = null; cli.previa = null; }
@@ -119,7 +118,7 @@ function capas() { // cuenta regresiva, pausa y pérdida de señal
   const mudoHost = cli.foto && S.fase === 'juego' && !S.pausa && y.rol && performance.now() - cli.foto.h > 2500;
   if (!cli.enlace) c = h('div', null, h('h2', null, 'SIN SEÑAL'), h('p', null, 'Reconectando. Tu puesto te espera.'));
   else if (S.fase === 'cuenta' && y.rol && cli.cu) c = h('div', null, h('p', null, y.eq >= 0 ? EQUIPOS[y.eq].nombre : ''), h('h2', null, ROL[y.rol].nombre), h('b.num', null, String(cli.cu)), h('p', null, ROL[y.rol].que), h('p.gr', null, ROL[y.rol].grita));
-  else if (S.pausa && y.rol && S.fase === 'juego') c = h('div', null, h('h2', null, 'PAUSA'), h('p', null, S.pausa === 'anfitrion' ? (cli.esHost ? '' : 'El anfitrión pausó la partida.') : `El equipo ${EQUIPOS[+S.pausa.at(-1)].nombre} se quedó sin señal. Esperando…`), cli.esHost && S.pausa === 'anfitrion' ? h('button.bt', { onclick: () => cli.enviar({ t: 'pausa' }) }, 'SEGUIR') : null, cli.esHost ? h('button.bt.linea', { onclick: () => cli.enviar({ t: 'lobby' }) }, 'Volver a la sala') : null);
+  else if (S.pausa && y.rol && S.fase === 'juego') c = h('div', null, h('h2', null, 'PAUSA'), h('p', null, S.pausa === 'anfitrion' ? (cli.esHost ? '' : 'El anfitrión pausó la partida.') : `${EQUIPOS[+S.pausa.at(-1)].nombre} se quedó sin señal. Esperando…`), cli.esHost && S.pausa === 'anfitrion' ? h('button.bt', { onclick: () => cli.enviar({ t: 'pausa' }) }, 'SEGUIR') : null, cli.esHost ? h('button.bt.linea', { onclick: () => cli.enviar({ t: 'lobby' }) }, 'Volver a la sala') : null);
   else if (mudoHost) c = h('div', null, h('h2', null, 'ANFITRIÓN DORMIDO'), h('p', null, 'Que vuelva a abrir el juego en su celular.'));
   capa.hidden = !c; capa.style.setProperty('--eq', y.eq >= 0 ? EQUIPOS[y.eq].color : 'var(--neutro)'); if (c && (!capa.firstChild || capa.firstChild.innerHTML !== c.innerHTML)) capa.replaceChildren(c); // si no cambió, no se toca: así no se pierde un toque
 }
@@ -135,7 +134,7 @@ function suave(t) {
 let antes = performance.now();
 (function cuadro(t) {
   const dt = Math.min(.1, Math.max(0, (t - antes) / 1000 || 0)); antes = t;
-  if (viva && cli.foto && cli.sala && (cli.sala.fase === 'juego' || cli.sala.fase === 'cuenta') && actual.split('|')[0] === cli.mio.rol) try { viva.cuadro(performance.now(), cli.foto, suave(performance.now()), dt); } catch (e) { console.error(e); }
+  if (viva && cli.foto && cli.sala && (cli.sala.fase === 'juego' || cli.sala.fase === 'cuenta') && !['lobby', 'resumen', 'espera'].includes(actual.split('|')[0])) try { viva.cuadro(performance.now(), cli.foto, suave(performance.now()), dt); } catch (e) { console.error(e); }
   requestAnimationFrame(cuadro);
 })(antes);
 

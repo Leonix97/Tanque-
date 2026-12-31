@@ -20,7 +20,7 @@ export default function (raiz, cli) {
       ronronear(Math.min(1, (Math.abs(ent.i) + Math.abs(ent.d)) / 2)); clase(izq, 'roto', s.ro.includes('oi')); clase(der, 'roto', s.ro.includes('od'));
       /* la cabeza se mueve con el motor, la marcha y los golpes */
       fase += dt * (6 + vel * .16); golpe *= Math.exp(-dt * 5); const f = Math.min(1, vel / 80), r = () => (Math.random() - .5) * golpe, inc = -.075 + Math.sin(fase) * .006 * (.25 + f) + r() * .12, rueda = Math.sin(fase * .61) * .007 * f + cab + r() * .1 + (s.ma ? Math.sin(t / 230) * .22 : 0), alto = 12.7 + Math.sin(fase * 1.7) * .16 * f, c = { x: X + Math.cos(a) * 6, y: Y + Math.sin(a) * 6, alto, inc, rueda };
-      mu.mapa(cli.mapa, cli.sala.ronda); mu.escena(p, dt, { propio: 'piloto', bruma: [70, B.vistaPiloto * 1.12] });
+      mu.mapa(cli.mapa, cli.sala.ronda); mu.escena(p, dt, { propio: 'piloto', foco: [X + Math.cos(a) * 120, Y + Math.sin(a) * 120, 250], bruma: [70, B.vistaPiloto * 1.12] });
       mu.ver({ ...c, a, h: 1.3 }, v.centro); mu.ver({ ...c, a: a - .97, h: .64 }, v.izq); mu.ver({ ...c, a: a + .97, h: .64 }, v.der);
       const viva = s.al && s.al[2] < 3.2 ? sector(s.al[0], cl.length) : -1; if (G.w > 20) G.limpiar(), alarma(G.cx, G.w, G.h, cl, viva, vel * .62, t);
       clase(oido, 'on', viva >= 0 || s.ma || s.tu);

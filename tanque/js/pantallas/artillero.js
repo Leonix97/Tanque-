@@ -19,7 +19,7 @@ export default function (raiz, cli) {
       clase(man, 'roto', s.ro.length); const listo = s.cg === null || s.cg === 1; clase(fuego, 'listo', listo && !s.tb); clase(fuego, 'traba', s.tb > 0); fuego.style.setProperty('--p', (s.cg === null ? 100 : s.cg * 100) + '%');
       poner(tx, s.tb ? '¡CLIC!' : listo ? 'FUEGO' : 'CARGANDO'); poner(sub, s.tb ? 'Estaba vacío' : s.cg === null ? '¿Cargado?' : listo ? 'Listo' : 'Espera'); poner(bz, zoom > 1 ? '×8' : '×3');
       if (ax !== null && dt > 0) vel += (Math.min(200, Math.hypot(X - ax, Y - ay) / dt) - vel) * Math.min(1, dt * 5); ax = X; ay = Y; fase += dt * (5 + vel * .15); retro *= Math.exp(-dt * 7); golpe *= Math.exp(-dt * 5); const f = Math.min(1, vel / 80), r = () => (Math.random() - .5) * golpe * .06;
-      mu.mapa(cli.mapa, cli.sala.ronda); mu.escena(p, dt, { bruma: [130, B.vistaMira * 1.12] });
+      mu.mapa(cli.mapa, cli.sala.ronda); mu.escena(p, dt, { foco: [X + Math.cos(b) * 230, Y + Math.sin(b) * 230, 270], bruma: [130, B.vistaMira * 1.12] });
       mu.ver({ x: X + Math.cos(b) * 13.5, y: Y + Math.sin(b) * 13.5, alto: 14.6 + Math.sin(fase) * .22 * f, a: b + r(), inc: Math.sin(fase * .8) * .0035 * f + retro * .045 + r(), h: B.anguloMira * 2 / zoom, rueda: r() }, [cx - R, cy - R, R * 2, R * 2]);
       if (t - cad > 120) { cad = t; const d = distancia(cli.mapa, X, Y, b, p.en) * METROS, x = Q.cx; Q.limpiar(); reticulo(x, cx, cy, R, zoom); x.font = `${Math.max(15, R * .13)}px Estencil`; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(cx - R * .3, cy - R * .8, R * .6, R * .19); x.fillStyle = '#ff5a3a'; x.fillText(String(Math.round(d / 10) * 10).padStart(4, '0') + ' m', cx, cy - R * .695); }
       if (A.w > 20) A.limpiar(), azimut(A.cx, A.w, A.h, to, cl);

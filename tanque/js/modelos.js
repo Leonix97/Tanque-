@@ -43,10 +43,10 @@ export const tex = {
 };
 
 /* junta piezas en una sola malla, cada una con su color */
-export function fundir(piezas) {
+export function fundir(piezas, suelo = 0) { // suelo: hasta qué altura se oscurece hacia abajo, como en la realidad
   let n = 0; const l = piezas.map(([g, c, x = 0, y = 0, z = 0]) => { const q = g.index ? g.toNonIndexed() : g; q.translate(x, y, z); n += q.attributes.position.count; return [q, new T.Color(c)]; });
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3); let o = 0;
-  for (const [g, c] of l) { const k = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); U.set(g.attributes.uv.array, o * 2); for (let i = 0; i < k; i++) C.set([c.r, c.g, c.b], (o + i) * 3); o += k; g.dispose(); }
+  for (const [g, c] of l) { const k = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); U.set(g.attributes.uv.array, o * 2); for (let i = 0; i < k; i++) { const q = suelo ? .5 + .5 * Math.min(1, Math.max(0, g.attributes.position.array[i * 3 + 1] / suelo)) ** .7 : 1; C.set([c.r * q, c.g * q, c.b * q], (o + i) * 3); } o += k; g.dispose(); }
   const r = new T.BufferGeometry(); r.setAttribute('position', new T.BufferAttribute(P, 3)); r.setAttribute('normal', new T.BufferAttribute(N, 3)); r.setAttribute('uv', new T.BufferAttribute(U, 2)); r.setAttribute('color', new T.BufferAttribute(C, 3)); return r;
 }
 const caja = (a, b, c) => new T.BoxGeometry(a, b, c), cil = (r, l, s = 12, r2 = r) => new T.CylinderGeometry(r2, r, l, s);
@@ -54,7 +54,7 @@ const tubo = (r, l, s, r2) => cil(r, l, s, r2).rotateZ(-Math.PI / 2); // cilindr
 const perfil = (pts, prof, bisel = 0) => { const s = new T.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); return new T.ExtrudeGeometry(s, { depth: prof, bevelEnabled: !!bisel, bevelSize: bisel, bevelThickness: bisel, bevelSegments: 1 }); };
 
 export function tanque(eq, mat) {
-  const base = eq ? '#66756c' : '#a08a58', osc = eq ? '#46524c' : '#77663f', eqc = EQUIPOS[eq].color, neg = '#1d1b18', ac = '#4a4740', g = new T.Group();
+  const base = ['#a08a58', '#66756c', '#74764a', '#8b8583'][eq], osc = ['#77663f', '#46524c', '#54562f', '#625d5e'][eq], eqc = EQUIPOS[eq].color, neg = '#1d1b18', ac = '#4a4740', g = new T.Group();
   const p = [[perfil([[-18, 6], [-17, 11.5], [7, 11.5], [18, 8], [17, 5], [13, 3.2], [-14, 3.2]], 20), base, 0, 0, -10]];
   for (const s of [-1, 1]) {
     p.push([caja(35, .8, 7.4), base, -.5, 11, s * 13.4], [caja(33, 4.4, .6), osc, -1, 8.6, s * 17], [caja(4, .8, 7.2).rotateZ(-.5), base, 17.6, 10.2, s * 13.4]);
@@ -65,7 +65,7 @@ export function tanque(eq, mat) {
   }
   for (let i = 0; i < 7; i++) p.push([caja(.7, .3, 14), neg, -15.6 + i * 1.3, 11.6, 0]);
   p.push([caja(.6, .8, 14), osc, 12, 10.2, 0], [caja(3, .5, 5), osc, 2, 11.7, 0], [tubo(.5, 14, 8).rotateY(Math.PI / 2), ac, 15.5, 9.6, 0]);
-  const casco = new T.Mesh(fundir(p), mat); g.add(casco);
+  const casco = new T.Mesh(fundir(p, 10), mat); g.add(casco);
   const rg = fundir([[cil(2.7, 1.4, 16).rotateX(Math.PI / 2), neg], [cil(1.9, 1.7, 14).rotateX(Math.PI / 2), osc], [cil(.7, 2, 8).rotateX(Math.PI / 2), ac], [caja(3.2, .5, 1.8), ac]]), ruedas = [];
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const r = new T.Mesh(rg, mat); r.position.set(-12.6 + i * 5, 3.1, s * 16); ruedas.push(r); g.add(r); }
 
@@ -74,11 +74,13 @@ export function tanque(eq, mat) {
     [cil(3.2, 1.8, 14, 2.9), osc, -3, 7.1, 3.6], [cil(2.5, .5, 14), base, -3, 8.2, 3.6], [cil(2.2, .6, 14), osc, -2.5, 6.6, -3.8], [caja(5, 3.4, 13.4), osc, -15.4, 3.6, 0], [caja(3, 1.6, 2.4), neg, 5.4, 6.9, -4], [caja(.3, 1, 1.6), '#7fb0b8', 6.95, 7, -4],
     [caja(17.5, .22, 2.6), eqc, -3, 6.42, 0]];
   for (const s of [-1, 1]) { q.push([caja(6, 2.2, .3), eqc, -3.4, 3.4, s * 9.6]); for (let i = 0; i < 3; i++) q.push([tubo(.55, 2.6, 8).rotateZ(.5), neg, 3 - i * 1.5, 4.8, s * 9.8]); }
+  for (const s of [-1, 1]) for (let i = 0; i <= eq; i++) q.push([caja(.8, 2.8, .4), '#fff8e7', -5.4 + i * 1.5, 3.4, s * 9.75]); // una raya por número de equipo
   for (let i = 0; i < 6; i++) q.push([caja(.8, .9, 1.3).translate(3.1, 0, 0).rotateY(i * 1.05), '#7fb0b8', -3, 7.6, 3.6]);
   q.push([tubo(.35, 9, 6), neg, 1.4, 9.6, 3.6], [caja(3, 1, 1), neg, -2, 9.5, 3.6]);
   const cuerpo = new T.Mesh(fundir(q), mat); torre.add(cuerpo);
   const mante = new T.Mesh(fundir([[caja(4, 4.2, 7), osc, 12, 3.4, 0]]), mat), canon = new T.Mesh(fundir([[tubo(1.25, 21, 14, 1.1), base, 23, 3.4, 0], [tubo(1.85, 5, 14), osc, 24, 3.4, 0], [tubo(1.7, 2.6, 14), neg, 33.4, 3.4, 0]]), mat); torre.add(canon, mante);
   const ant = new T.Mesh(fundir([[cil(.12, 18, 5), neg, -11, 15, -6]]), mat), ban = new T.Mesh(new T.PlaneGeometry(6, 3.2), new T.MeshLambertMaterial({ color: eqc, side: T.DoubleSide })); ban.position.set(-14, 22, -6); torre.add(ant, ban);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = o !== ban; } });
   return { g, torre, casco, cuerpo, canon, mante, ruedas, ban, ant };
 }
 export function pollo(mat) {
@@ -89,5 +91,5 @@ export function cajon(tipo, mat) {
   const p = [[caja(11, 8, 9), '#6d6a43', 0, 4, 0], [caja(11.4, 1, 9.4), '#4c4a2e', 0, 7.6, 0], [caja(11.4, 1, 9.4), '#4c4a2e', 0, .8, 0]];
   if (tipo === 'kit') for (const [a, b, c, x, y, z] of [[1.6, 5, 9.6, 0, 4.2, 0], [5, 1.6, 9.6, 0, 4.2, 0], [11.6, 5, 1.6, 0, 4.2, 0], [11.6, 1.6, 5, 0, 4.2, 0], [5, .4, 1.6, 0, 8.2, 0], [1.6, .4, 5, 0, 8.2, 0]]) p.push([caja(a, b, c), '#d8321f', x, y, z]);
   else for (let i = -1; i < 2; i++) p.push([cil(1, 5, 10), '#c08a3a', i * 3, 9.6, 0], [new T.ConeGeometry(1, 2.4, 10), '#2b2823', i * 3, 13.2, 0]);
-  p.push([cil(.18, 22, 5), '#222', 5.4, 11, 4.4]); const g = new T.Group(); g.add(new T.Mesh(fundir(p), mat)); const b = new T.Mesh(new T.PlaneGeometry(6, 4), new T.MeshBasicMaterial({ color: tipo === 'kit' ? '#ff4a30' : '#ffd21f', side: T.DoubleSide })); b.position.set(2.4, 20, 4.4); g.add(b); return g;
+  p.push([cil(.18, 22, 5), '#222', 5.4, 11, 4.4]); const g = new T.Group(); g.add(new T.Mesh(fundir(p), mat)); const b = new T.Mesh(new T.PlaneGeometry(6, 4), new T.MeshBasicMaterial({ color: tipo === 'kit' ? '#ff4a30' : '#ffd21f', side: T.DoubleSide })); b.position.set(2.4, 20, 4.4); g.add(b); g.children[0].castShadow = g.children[0].receiveShadow = true; return g;
 }

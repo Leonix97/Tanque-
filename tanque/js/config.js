@@ -1,20 +1,21 @@
 /* Todo lo que se puede ajustar sin tocar la lógica: equipos, roles, balance y textos. */
 export const EQUIPOS = [
-  { nombre: 'CUYES', color: '#FF7A1F' },
-  { nombre: 'LLAMAS', color: '#3FC1F5' }
+  { nombre: 'EQUIPO 1', corto: 'E1', color: '#FF7A1F' },
+  { nombre: 'EQUIPO 2', corto: 'E2', color: '#3FC1F5' },
+  { nombre: 'EQUIPO 3', corto: 'E3', color: '#9BE04A' },
+  { nombre: 'EQUIPO 4', corto: 'E4', color: '#D99BFF' }
 ];
 
 /* Temporal: muestra el botón «Modo prueba» en la sala del anfitrión. Pon false para esconderlo. */
 export const MODO_PRUEBA = true;
 
 export const OBLIGATORIOS = ['piloto', 'artillero'];
-export const ROLES = ['piloto', 'artillero', 'cargador', 'vigia', 'mecanico'];
+export const ROLES = ['piloto', 'artillero', 'cargador', 'vigia']; // máximo 4 por equipo
 export const ROL = {
   piloto: { nombre: 'PILOTO', que: 'Mueves las orugas. Ves por tres periscopios, solo hacia adelante.', grita: 'Canta por dónde suena el enemigo.' },
   artillero: { nombre: 'ARTILLERO', que: 'Giras la torreta y disparas. Solo ves por la mira telescópica.', grita: 'Pide dirección y avisa antes de disparar.' },
-  cargador: { nombre: 'CARGADOR', que: 'Abres el cerrojo, metes la bala y lo cierras.', grita: 'Grita «¡CARGADO!» o nadie sabrá que está listo.' },
+  cargador: { nombre: 'CARGADOR', que: 'Cargas el cañón y, en el taller, arreglas lo que se rompe.', grita: 'Grita «¡CARGADO!» y pregunta qué se rompió.' },
   vigia: { nombre: 'VIGÍA', que: 'Tienes el radar y los binoculares.', grita: 'Canta dónde está el enemigo y dónde hay cajas.' },
-  mecanico: { nombre: 'MECÁNICO', que: 'Arreglas con la llave lo que se rompe y sueltas el turbo.', grita: 'Pregunta qué se rompió: tu panel no te lo dice.' },
   pantalla: { nombre: 'PANTALLA', que: 'Muestra la arena para todos.', grita: '' }
 };
 
@@ -38,7 +39,7 @@ export const B = {
   recargaAuto: 3, calorTiro: 32, calorBaja: 4, calorSopla: 42, calorVuelve: 45, trabaClic: 1,
   vistaPiloto: 330, vistaMira: 480, anguloMira: 0.25, zoomMira: 2.6, vistaBinocular: 480, matorral: 110,
   radarVuelta: 2.4, alertaCada: 5,
-  probRoto: 0.6, reparaSolo: 9, reparaSoloConMecanico: 26, golpesArreglo: 14, golpesParche: 9, parcheMax: 24, bloqueoMal: 1.5,
+  probRoto: 0.6, reparaSolo: 9, reparaSoloConMecanico: 22, golpesArreglo: 10, golpesParche: 7, parcheMax: 24, bloqueoMal: 1.5,
   turboCarga: 11, turboDura: 2.6, turboFuerza: 1.65,
   mareo: 3, respaldo: 0.55,
   cajaCada: 14, cajasMax: 2,
@@ -47,6 +48,7 @@ export const B = {
 };
 
 export const AJUSTES = {
+  equipos: { titulo: 'Equipos', op: [[2, '2'], [3, '3'], [4, '4']] },
   puntos: { titulo: 'Gana quien llegue a', op: [[1, '1 ronda'], [2, '2 rondas'], [3, '3 rondas']] },
   claves: { titulo: 'Direcciones', op: [['reloj', 'Reloj'], ['animales', 'Animales']] },
   arena: { titulo: 'La pantalla muestra', op: [['niebla', 'Solo disparos'], ['todo', 'Todo']] },
@@ -54,7 +56,7 @@ export const AJUSTES = {
   ordenes: { titulo: 'Órdenes del General', op: [[true, 'Sí'], [false, 'No']] },
   castigo: { titulo: 'Castigo para quien pierde', op: [['reto', 'Reto'], ['trago', 'Trago'], ['nada', 'Nada']] }
 };
-export const AJUSTES_INI = { puntos: 2, claves: 'reloj', arena: 'niebla', rotar: false, ordenes: true, castigo: 'reto' };
+export const AJUSTES_INI = { equipos: 2, puntos: 2, claves: 'reloj', arena: 'niebla', rotar: false, ordenes: true, castigo: 'reto' };
 
 export const ORDENES = [
   'Prohibido decir «dispara». Busquen otra palabra.',

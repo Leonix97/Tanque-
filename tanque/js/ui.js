@@ -24,13 +24,13 @@ export const decir = (claves, i) => claves === 'reloj' ? (CLAVES.reloj[i] === '1
 
 /* cabecera, avisos y respaldo: igual para los cinco puestos */
 export function marco(raiz, cli, rol) {
-  const eq = cli.mio.eq, o = 1 - eq, hpT = h('b'), hpB = h('span'), riT = h('b'), reloj = h('b.reloj'), caido = h('p.tira.caido', { hidden: true, role: 'status' }), orden = h('p.tira.orden', { hidden: true, role: 'status' }), cuerpo = h('div.cuerpo'), resp = h('div.respaldo', { hidden: true });
-  raiz.append(h('header.cab', null, h('h1', null, ROL[rol].nombre), h('div.vida', { 'aria-label': 'Vida de tu tanque' }, hpB, hpT), h('div.rival', { style: `--c:${EQUIPOS[o].color}` }, h('small', null, EQUIPOS[o].nombre), riT), reloj, h('button.menu', { 'aria-label': 'Menú', onclick: cli.menu }, '☰')), orden, caido, cuerpo, resp);
+  const eq = cli.mio.eq, otros = cli.sala.pts.map((_, i) => i).filter(i => i !== eq), riv = otros.map(() => h('b')), hpT = h('b'), hpB = h('span'), reloj = h('b.reloj'), caido = h('p.tira.caido', { hidden: true, role: 'status' }), orden = h('p.tira.orden', { hidden: true, role: 'status' }), cuerpo = h('div.cuerpo'), resp = h('div.respaldo', { hidden: true });
+  raiz.append(h('header.cab', null, h('h1', null, ROL[rol].nombre), h('div.vida', { 'aria-label': 'Vida de tu tanque' }, hpB, hpT), ...otros.map((o, i) => h('div.rival', { style: `--c:${EQUIPOS[o].color}`, 'aria-label': `Vida del ${EQUIPOS[o].nombre.toLowerCase()}` }, h('small', null, otros.length > 1 ? EQUIPOS[o].corto : EQUIPOS[o].nombre), riv[i])), reloj, h('button.menu', { 'aria-label': 'Menú', onclick: cli.menu }, '☰')), orden, caido, cuerpo, resp);
   let clave = '';
   return {
     cuerpo,
     cuadro(s) {
-      poner(hpT, s.hp[eq]); hpB.style.width = s.hp[eq] + '%'; clase(raiz, 'grave', s.hp[eq] <= 30); poner(riT, s.hp[o]);
+      poner(hpT, s.hp[eq]); hpB.style.width = s.hp[eq] + '%'; clase(raiz, 'grave', s.hp[eq] <= 30); otros.forEach((o, i) => { poner(riv[i], s.hp[o] || '✕'); });
       poner(reloj, s.q); clase(reloj, 'subita', s.sb);
       orden.hidden = !s.or; if (s.or) poner(orden, s.or);
       const cai = cli.sala.jug.filter(j => j.eq === eq && !j.ok).map(j => j.rol), cub = cli.sala.cub[eq], re = s.re || [];

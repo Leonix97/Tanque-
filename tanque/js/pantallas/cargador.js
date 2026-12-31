@@ -1,8 +1,9 @@
-/* Puesto del cargador: se baja la palanca para abrir, se arrastra la bala al cañón y se sube la palanca para cerrar. */
+/* Puesto del cargador: el cañón y el taller, uno a la vez. En el cañón se baja la palanca para abrir, se arrastra la bala al cañón y se sube la palanca para cerrar. */
 import { BALAS } from '../config.js';
-import { h, marco, poner, clase, mantener } from '../ui.js';
+import { h, marco, poner, clase, mantener, tocar } from '../ui.js';
 import { svg, corredera, aguja } from '../instrumentos.js';
 import { sonar, vibrar } from '../sonido.js';
+import { taller } from './taller.js';
 
 const CUERPO = '<path d="M14 40h32v66H14z" fill="url(#gLaton)" stroke="#2c1c04"/><path d="M11 104h38v7H11z" fill="url(#gLaton)" stroke="#2c1c04"/><path d="M14 46h32" stroke="#3a2605" stroke-width="2"/>';
 const DIB = {
@@ -10,6 +11,7 @@ const DIB = {
   gorda: '<path d="M8 44h44v62H8z" fill="url(#gLaton)" stroke="#2c1c04"/><path d="M5 104h50v7H5z" fill="url(#gLaton)" stroke="#2c1c04"/><path d="M8 44V26Q12 8 30 4 48 8 52 26v18z" fill="#4d5a3a" stroke="#111"/><path d="M9 32h42" stroke="#c9240f" stroke-width="6"/><path d="M14 40V26Q17 14 26 9" stroke="#fff" stroke-width="2" opacity=".3" fill="none"/>',
   pollo: CUERPO + '<path d="M16 40V28q-3-14 9-17-3-8 5-9 9 0 8 9l7 3-7 3q8 4 6 14v9z" fill="#ffd21f" stroke="#5a4300" stroke-width="1.5"/><path d="M26 2q2-5 5 0 3-4 4 1l-1 3h-7z" fill="#c9240f"/><circle cx="32" cy="8" r="1.8" fill="#111"/>'
 };
+let lado = 'canon'; // se recuerda entre rondas
 export default function (raiz, cli) {
   const m = marco(raiz, cli, 'cargador'), estado = h('p.letrero', { role: 'status' }), ac = v => cli.accion('cargador', v), balas = {}, fila = h('div.balas'); let s = null, sop = false;
   const d = svg('<svg viewBox="0 0 360 260"><defs><clipPath id="hueco"><rect x="118" y="18" width="204" height="180"/></clipPath></defs><rect x="2" y="2" width="356" height="256" rx="10" fill="url(#gPlancha)" stroke="#12110f" stroke-width="2"/><rect x="108" y="8" width="224" height="244" rx="24" fill="url(#gAcero)" stroke="#0c0b0a" stroke-width="3"/><rect x="118" y="18" width="204" height="180" rx="14" fill="#1b1a17"/><circle cx="220" cy="108" r="74" fill="url(#gAcero)"/><circle cx="220" cy="108" r="63" fill="url(#gAnima)"/><g class="estrias" stroke="#6b665a" stroke-width="2" opacity=".55"></g><g class="casq"><circle cx="220" cy="108" r="60" fill="url(#gBase)" stroke="#3a2605" stroke-width="2"/><circle cx="220" cy="108" r="47" fill="none" stroke="#6b4712" stroke-width="2"/><circle cx="220" cy="108" r="12" fill="#8a6a3a" stroke="#3a2605" stroke-width="2"/></g><g clip-path="url(#hueco)"><g class="cuna"><rect x="126" y="24" width="188" height="168" rx="8" fill="url(#gAcero)" stroke="#0c0b0a" stroke-width="2"/><rect x="140" y="38" width="160" height="140" rx="6" fill="none" stroke="#2c2a25" stroke-width="2" opacity=".6"/><circle cx="220" cy="108" r="26" fill="#3a3731" stroke="#0c0b0a" stroke-width="2"/><circle cx="220" cy="108" r="8" fill="#0c0b0a"/><path d="M150 52h40M150 58h28" stroke="#fff" stroke-width="2" opacity=".25"/></g></g><rect x="118" y="198" width="204" height="46" rx="8" fill="url(#gPlancha)" stroke="#0c0b0a" stroke-width="2"/><text x="220" y="228" font-family="Estencil" font-size="19" fill="#e9e2cd" text-anchor="middle">CAÑÓN 105</text><g fill="url(#gAcero)" stroke="#0c0b0a"><circle cx="131" cy="221" r="6"/><circle cx="309" cy="221" r="6"/></g><rect x="42" y="22" width="22" height="216" rx="11" fill="#070706" stroke="#8a867a" stroke-width="2"/><g font-family="Estencil" font-size="12" fill="#e9e2cd"><text x="8" y="22">CIERRA</text><text x="12" y="254">ABRE</text></g><path class="brazo" stroke="url(#gVara)" stroke-width="12" stroke-linecap="round"/><g class="pomo"><circle cx="3" cy="7" r="25" fill="#000" opacity=".35"/><circle r="25" fill="url(#gRoja)" stroke="#2a0502" stroke-width="2"/></g><path class="guia" d="M86 70v84m-11-14 11 16 11-16" fill="none" stroke="#ffd21f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>', 'dib');
@@ -24,15 +26,18 @@ export default function (raiz, cli) {
   }
   const dentro = ev => { const r = pal.getBoundingClientRect(); return !!s && s.ps === 1 && ev.clientX > r.left + r.width * .22 && ev.clientX < r.right && ev.clientY - 30 > r.top - 10 && ev.clientY - 60 < r.bottom; };
   const ter = aguja('CALOR', [.75, 1, '#d8321f']), vol = svg('<svg viewBox="-50 -50 100 100"><g class="rueda"><circle r="38" fill="none" stroke="#7a150a" stroke-width="13"/><circle r="38" fill="none" stroke="#e8452c" stroke-width="8"/><path d="M0-36V36M-31-18 31 18M-31 18 31-18" stroke="#c9240f" stroke-width="7"/><circle r="11" fill="url(#gAcero)" stroke="#000"/></g></svg>', 'volante'), tc = h('b'), soplar = mantener(h('button.extractor', null, ter, vol, h('span', null, tc, h('small', null, 'Mantén apretado'))), on => { sop = on; cli.entrada('cargador', { sopla: on ? 1 : 0 }); });
-  m.cuerpo.classList.add('cargador'); m.cuerpo.append(estado, h('div.boca', null, pal, h('i.vaho')), fila, soplar); let abierta = -1;
+  const tal = taller(cli), can = h('div.panel.cargador', null, estado, h('div.boca', null, pal, h('i.vaho')), fila, soplar), pest = {}, sel = h('div.selector', { role: 'group', 'aria-label': 'Dónde estás' });
+  const ir = k => { lado = k; for (const q in pest) { clase(pest[q], 'on', q === k); pest[q].setAttribute('aria-pressed', q === k); } can.hidden = k !== 'canon'; tal.el.hidden = k === 'canon'; if (k !== 'canon' && sop) { sop = false; cli.entrada('cargador', { sopla: 0 }); } };
+  for (const [k, n] of [['canon', 'CAÑÓN'], ['taller', 'TALLER']]) sel.append(pest[k] = tocar(h('button', null, h('i.foco'), n), () => { sonar('clanc'); ir(k); }));
+  m.cuerpo.classList.add('dual'); m.cuerpo.append(sel, can, tal.el); ir(lado); let abierta = -1;
   return {
     evento() { },
     cuadro(t, f, p, dt) {
-      s = f; m.cuadro(s); const ab = s.ps >= 1 && s.ps <= 2 ? 1 : 0; pal.paso(dt, ab); if (ab !== abierta) { abierta = ab; }
+      s = f; m.cuadro(s); tal.cuadro(s, dt); clase(pest.canon, 'pide', s.ps !== 3 || s.so); clase(pest.taller, 'mal', s.nr > 0); clase(pest.taller, 'pide', !s.nr && s.tu >= 1); const ab = s.ps >= 1 && s.ps <= 2 ? 1 : 0; pal.paso(dt, ab); if (ab !== abierta) { abierta = ab; }
       clase(estado, 'listo', s.ps === 3 && !s.so); clase(estado, 'mal', s.so);
       poner(estado, s.so ? '¡CAÑÓN AL ROJO! ABRE EL EXTRACTOR' : s.ps === 3 ? '¡LISTO! GRITA «CARGADO»' : s.ps === 0 ? 'VACÍO: BAJA LA PALANCA' : s.ps === 1 ? 'ARRASTRA UNA BALA AL CAÑÓN' : s.ps === 2 ? 'SUBE LA PALANCA' : 'EMPUJANDO…');
       const q = s.ps === 1.5 ? s.pg : 1; casq.style.display = s.ps > 1 ? '' : 'none'; casq.setAttribute('transform', `translate(220 108) scale(${1.3 - q * .32}) translate(-220 -108)`);
-      guia.style.display = s.ps === 0 || s.ps === 2 ? '' : 'none'; guia.setAttribute('transform', s.ps === 2 ? 'rotate(180 86 112)' : ''); clase(pal, 'pide', s.ps === 1); clase(m.cuerpo, 'humea', s.ps === 0 && s.co > 0); clase(m.cuerpo, 'caliente', s.so);
+      guia.style.display = s.ps === 0 || s.ps === 2 ? '' : 'none'; guia.setAttribute('transform', s.ps === 2 ? 'rotate(180 86 112)' : ''); clase(pal, 'pide', s.ps === 1); clase(can, 'humea', s.ps === 0 && s.co > 0); clase(can, 'caliente', s.so);
       for (const k in balas) { const c = k === 'clasica' ? '∞' : s.cu[k === 'gorda' ? 0 : 1]; poner(balas[k].n, c); balas[k].b.disabled = s.ps !== 1 || c === 0; }
       ter.fijar(s.co / 100); clase(soplar, 'sobre', s.so); poner(tc, 'EXTRACTOR');
     }, quitar() { document.querySelectorAll('.fantasma').forEach(e => e.remove()); }

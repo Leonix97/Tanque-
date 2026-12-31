@@ -14,7 +14,7 @@ export function barraPrueba(cli, hoja, cerrar) {
   const el = document.getElementById('prueba');
   const sala = () => {
     const p = cli.esHost && cli.sala && cli.sala.prueba; el.hidden = !p; document.body.classList.toggle('en-prueba', !!p); if (!p) return;
-    el.replaceChildren(...[...ROLES, 'pantalla'].map(r => h('button', { 'aria-pressed': cli.mio.rol === r, onclick: () => cli.enviar(r === 'pantalla' ? { t: 'sentar', rol: r } : { t: 'sentar', eq: 0, rol: r }) }, { piloto: 'PILOTO', artillero: 'ARTILL.', cargador: 'CARGA', vigia: 'VIGÍA', mecanico: 'MECÁN.', pantalla: 'ARENA' }[r])),
+    el.replaceChildren(...[...ROLES, 'pantalla'].map(r => h('button', { 'aria-pressed': cli.mio.rol === r, onclick: () => cli.enviar(r === 'pantalla' ? { t: 'sentar', rol: r } : { t: 'sentar', eq: Math.max(0, cli.mio.eq), rol: r }) }, { piloto: 'PILOTO', artillero: 'ARTILL.', cargador: 'CARGA', vigia: 'VIGÍA', pantalla: 'ARENA' }[r])),
       h('button.aj', { 'aria-label': 'Ajustes de prueba', onclick: panel }, '⚙\uFE0E'));
   };
   function panel() {
@@ -26,7 +26,7 @@ export function barraPrueba(cli, hoja, cerrar) {
       try { await navigator.clipboard.writeText(t); poner(copiar, 'Copiado'); } catch (_) { copiar.replaceWith(h('pre', null, t)); }
     } }, 'Copiar valores');
     hoja(h('h2', null, 'MODO PRUEBA'),
-      ops('Enemigo', 'enemigo', [['quieto', 'Quieto'], ['pelea', 'Pelea']]), ops('Vida y tiempo', 'infinita', [[true, 'Infinitos'], [false, 'Normales']]), ops('Robots en puestos extra', 'extras', [[true, 'Sí'], [false, 'No']]),
+      ops('Equipos', 'equipos', [[2, '2'], [3, '3'], [4, '4']]), ops('Enemigo', 'enemigo', [['quieto', 'Quieto'], ['pelea', 'Pelea']]), ops('Vida y tiempo', 'infinita', [[true, 'Infinitos'], [false, 'Normales']]), ops('Robots en puestos extra', 'extras', [[true, 'Sí'], [false, 'No']]),
       h('div.trucos', null, ...TRUCOS.map(([k, t]) => h('button', { onclick() { cli.enviar({ t: 'prueba', haz: k }); cerrar(); } }, t))),
       ...PERILLAS.map(([k, t, a, b, c]) => perilla(t, a, b, c, () => B[k], v => { B[k] = v; }, INI[k])), ...DANOS.map(([k, t]) => perilla(t, 1, 100, 1, () => BALAS[k].dano, v => { BALAS[k].dano = v; }, DINI[k])),
       copiar, h('button.bt.linea', { onclick: () => filas.forEach(f => f()) }, 'Valores originales'),

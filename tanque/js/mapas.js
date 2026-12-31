@@ -1,7 +1,14 @@
 /* Se dibuja solo la mitad de arriba; la de abajo es la misma girada 180°, para que ningún equipo tenga ventaja.
    . suelo   # acero   b ladrillo (se rompe)   v matorral (esconde del radar)   l lodo (frena) */
 export const ANCHO = 24, ALTO = 14;
-export const INICIO = [1, 3]; // casilla del equipo 0; la del equipo 1 es la opuesta
+export const INICIO = [1, 3];
+/* salidas según cuántos equipos juegan, para que nadie empiece más acorralado: columna, fila y hacia dónde mira */
+const PI = Math.PI;
+export const SALIDAS = {
+  2: [[...INICIO, 0], [ANCHO - 2, ALTO - 4, PI]],
+  3: [[5, ALTO - 1, PI], [19, ALTO - 1, 0], [12, 0, PI / 2]], // triángulo de lados iguales
+  4: [[...INICIO, 0], [ANCHO - 2, ALTO - 4, PI], [ANCHO - 2, 0, PI], [1, ALTO - 1, 0]]
+};
 
 const MITADES = [
   { nombre: 'TAJO ABIERTO', m: [

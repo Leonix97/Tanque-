@@ -1,11 +1,12 @@
 /* El campo de batalla en 3D. Un solo motor gráfico que se presta a cada pantalla: periscopio, mira, binoculares o arena. */
 import * as T from '../lib/three.js';
-import { B } from './config.js';
+import { B, EQUIPOS } from './config.js';
 import { ANCHO, ALTO } from './mapas.js';
 import { MUNDO } from './motor.js';
 import * as M from './modelos.js';
 
 const C = B.casilla, { W, H } = MUNDO, BRUMA = '#cdbf9c';
+const SOL = new T.Vector3(-.62, .56, -.55).normalize(); // sol bajo de la tarde: sombras largas
 let uno = null;
 export function mundo() { return uno || (uno = new Mundo()); }
 
@@ -16,20 +17,33 @@ class Mundo {
     this.cv.addEventListener('webglcontextrestored', () => { r.shadowMap.needsUpdate = true; });
     this.k = Math.min(1.6, devicePixelRatio || 1); this.lento = 0; this.w = this.h = 1;
     const s = this.s = new T.Scene(); s.fog = new T.Fog(BRUMA, 60, 420);
-    s.add(new T.HemisphereLight('#dfe9f2', '#a08a62', 2.3)); const sol = new T.DirectionalLight('#fff0d0', 3.1); sol.position.set(W / 2 - 330, 420, H / 2 - 300); sol.target.position.set(W / 2, 0, H / 2); sol.castShadow = true;
-    Object.assign(sol.shadow.camera, { left: -620, right: 620, top: 480, bottom: -480, near: 10, far: 1300 }); sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0008; sol.shadow.normalBias = .6; s.add(sol, sol.target);
+    s.add(new T.HemisphereLight('#bfd3ea', '#b39a6c', 2.05)); const sol = this.sol = new T.DirectionalLight('#ffe3b4', 4.1); sol.castShadow = true;
+    Object.assign(sol.shadow.camera, { near: 10, far: 1700 }); sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; s.add(sol, sol.target); this.luz(W / 2, H / 2, 600);
     this.cielo = new T.Mesh(new T.SphereGeometry(3000, 32, 20), new T.MeshBasicMaterial({ map: M.tex.cielo(), side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })); this.cielo.renderOrder = -3;
     const ct = M.tex.cerros(); this.cerros = new T.Mesh(new T.CylinderGeometry(2600, 2600, 520, 48, 1, true), new T.MeshBasicMaterial({ map: ct, side: T.BackSide, transparent: true, fog: false, depthWrite: false, toneMapped: false })); this.cerros.renderOrder = -2; s.add(this.cielo, this.cerros);
     const ts = M.tex.suelo(), suelo = new T.Mesh(new T.PlaneGeometry(W, H).rotateX(-Math.PI / 2), new T.MeshPhongMaterial({ map: ts, bumpMap: ts, bumpScale: 2, shininess: 2, specular: '#111' })); suelo.position.set(W / 2, 0, H / 2); suelo.receiveShadow = true; s.add(suelo);
     const fuera = new T.Mesh(new T.PlaneGeometry(5200, 5200).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#a8936a' })); fuera.position.set(W / 2, -1, H / 2); s.add(fuera);
     this.talud(ts);
     const tc = M.tex.concreto(), tb = M.tex.ladrillo(), tl = M.tex.lodo();
-    this.m = { con: new T.MeshPhongMaterial({ map: tc, bumpMap: tc, bumpScale: 3, shininess: 6, specular: '#222' }), lad: new T.MeshPhongMaterial({ map: tb, bumpMap: tb, bumpScale: 3, shininess: 3, specular: '#111' }), lod: new T.MeshPhongMaterial({ map: tl, bumpMap: tl, bumpScale: 5, shininess: 40, specular: '#3a372f', transparent: true, opacity: .93 }), hoja: new T.MeshBasicMaterial({ map: M.tex.follaje(), color: '#c4c4b4', alphaTest: .4, side: T.DoubleSide }), pasto: new T.MeshBasicMaterial({ map: M.tex.pasto(), color: '#cfc8b8', alphaTest: .35, side: T.DoubleSide }), tan: new T.MeshPhongMaterial({ map: M.tex.pintura(), vertexColors: true, shininess: 14, specular: '#333' }), que: new T.MeshPhongMaterial({ color: '#241f1a', shininess: 4 }) };
+    this.m = { con: new T.MeshPhongMaterial({ vertexColors: true, map: tc, bumpMap: tc, bumpScale: 3, shininess: 6, specular: '#222' }), lad: new T.MeshPhongMaterial({ vertexColors: true, map: tb, bumpMap: tb, bumpScale: 3, shininess: 3, specular: '#111' }), lod: new T.MeshPhongMaterial({ map: tl, bumpMap: tl, bumpScale: 5, shininess: 40, specular: '#3a372f', transparent: true, opacity: .93 }), hoja: new T.MeshBasicMaterial({ map: M.tex.follaje(), color: '#c4c4b4', alphaTest: .4, side: T.DoubleSide }), pasto: new T.MeshBasicMaterial({ map: M.tex.pasto(), color: '#cfc8b8', alphaTest: .35, side: T.DoubleSide }), tan: new T.MeshPhongMaterial({ map: M.tex.pintura(), vertexColors: true, shininess: 14, specular: '#333' }), que: new T.MeshPhongMaterial({ color: '#241f1a', shininess: 4 }) };
     this.sombraT = M.tex.sombra(); this.tHumo = M.tex.humo(); this.tFuego = M.tex.fuego();
-    this.tan = [0, 1].map(eq => { const t = M.tanque(eq, this.m.tan), so = new T.Mesh(new T.PlaneGeometry(56, 50).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: this.sombraT, transparent: true, depthWrite: false })); so.position.set(-3, .35, -2); t.g.add(so); t.g.visible = false; s.add(t.g); t.x = null; return t; });
+    this.tan = EQUIPOS.map((_, eq) => { const t = M.tanque(eq, this.m.tan), so = new T.Mesh(new T.PlaneGeometry(50, 46).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: this.sombraT, transparent: true, depthWrite: false })); so.position.set(-1, .3, 0); so.renderOrder = -.9; so.material.opacity = .7; t.g.add(so); t.g.visible = false; s.add(t.g); t.x = null; return t; });
     this.res = new T.Group(); this.res.visible = false; s.add(this.res);
     this.balas = new Map(); this.cajas = new Map(); this.chis = Array.from({ length: 110 }, () => { const p = new T.Sprite(new T.SpriteMaterial({ map: this.tHumo, transparent: true, depthWrite: false })); p.visible = false; s.add(p); return p; }); this.nCh = 0;
     this.cam = new T.PerspectiveCamera(50, 1, .6, 6000); this.filas = ''; this.ronda = -1; this.v3 = new T.Vector3(); this.fuegos = [];
+  }
+  /* El sol sigue a quien mira: toda la nitidez de la sombra se gasta en lo que tiene cerca. */
+  luz(x, z, r) {
+    const s = this.sol, c = s.shadow.camera, d = SOL, R = this.v3b || (this.v3b = new T.Vector3()), U = this.v3c || (this.v3c = new T.Vector3()), F = this.v3d || (this.v3d = new T.Vector3()), paso = 2 * r / 2048;
+    if (c.right !== r) { c.left = c.bottom = -r; c.right = c.top = r; c.updateProjectionMatrix(); s.shadow.normalBias = r > 400 ? .8 : .35; s.shadow.radius = r > 400 ? 1.6 : 2.6; }
+    F.set(x, 0, z); R.set(0, 1, 0).cross(d).normalize(); U.copy(d).cross(R).normalize(); const a = F.dot(R), b = F.dot(U); F.addScaledVector(R, Math.round(a / paso) * paso - a).addScaledVector(U, Math.round(b / paso) * paso - b); // se mueve a saltos de un punto para que el borde no tiemble
+    s.target.position.copy(F); s.position.copy(F).addScaledVector(d, 800);
+  }
+  /* oscuridad de contacto: donde el suelo se junta con un muro o un arbusto llega menos luz del cielo */
+  contacto(filas) {
+    const c = this.cAO || (this.cAO = document.createElement('canvas')), k = 1; c.width = W * k; c.height = H * k; const x = c.getContext('2d'), L = 4000; x.shadowOffsetX = L;
+    for (const [q, b, o] of [['#', 30, .95], ['#', 9, .8], ['b', 24, .85], ['b', 8, .7], ['v', 20, .8]]) { x.shadowBlur = b; x.shadowColor = `rgba(18,13,8,${o})`; for (let i = 0; i < filas.length; i++) if (filas[i] === q) x.fillRect((i % ANCHO) * C - L, (i / ANCHO | 0) * C, C, C); }
+    if (!this.ao) { const t = this.tAO = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; this.ao = new T.Mesh(new T.PlaneGeometry(W, H).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); this.ao.position.set(W / 2, .14, H / 2); this.ao.renderOrder = -1; this.s.add(this.ao); } else this.tAO.needsUpdate = true;
   }
   talud(ts) { // terraplén que cierra el campo
     const mat = new T.MeshLambertMaterial({ map: ts, color: '#e8dcc0' });
@@ -47,7 +61,7 @@ class Mundo {
 
   /* ── terreno: se arma una vez por mapa y se rehace si se rompe un muro ── */
   mapa(filas, ronda) {
-    if (ronda !== this.ronda) { this.ronda = ronda; this.original = filas; this.res.visible = false; this.fuegos = []; for (const p of this.chis) p.visible = false; }
+    if (ronda !== this.ronda) { this.ronda = ronda; this.original = filas; this.res.visible = false; this.res.clear(); this.fuegos = []; for (const p of this.chis) p.visible = false; }
     if (filas === this.filas || !filas) return;
     const antes = this.filas; this.filas = filas; if (this.terr) { this.s.remove(this.terr); this.terr.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     const g = this.terr = new T.Group(); M.sembrar(77); const con = [], lad = [], lod = [], hojas = [], pasto = [], cas = [], ob = new T.Object3D(), o = this.original || filas;
@@ -61,8 +75,8 @@ class Mundo {
       if (c === '.' && r < .75) for (let k = 0; k < 4; k++) { const px = x + M.az(-18, 18), pz = z + M.az(-18, 18), e = M.az(2.2, 5); for (const ry of [0, 1.57]) { ob.position.set(px, e / 2 - .2, pz); ob.rotation.set(0, ry + r * 3, 0); ob.scale.set(e, e, 1); ob.updateMatrix(); pasto.push(ob.matrix.clone()); } }
       if (o[i] === 'b' && c === '.') { for (let k = 0; k < 16; k++) cas.push([new T.BoxGeometry(M.az(2, 7), M.az(1.5, 4), M.az(2, 5)).rotateY(M.az(3)).rotateZ(M.az(-.5, .5)), ['#8f4c36', '#a35a40', '#8c7e6b'][k % 3], x + M.az(-17, 17), M.az(.4, 2.2), z + M.az(-17, 17)]); if (antes && antes[i] === 'b') this.humareda(x, 8, z, 9, 26, '#a8907a', 1100); }
     }
-    const add = (l, m, som) => { if (!l.length) return; const q = new T.Mesh(M.fundir(l), m); q.castShadow = som; q.receiveShadow = true; g.add(q); };
-    add(con, this.m.con, true); add(lad, this.m.lad, true); add(lod, this.m.lod, false); add(cas, this.m.tan, true);
+    const add = (l, m, som, su = 0) => { if (!l.length) return; const q = new T.Mesh(M.fundir(l, su), m); if (m === this.m.lod) q.renderOrder = -1.5; q.castShadow = som; q.receiveShadow = true; g.add(q); };
+    add(con, this.m.con, true, 16); add(lad, this.m.lad, true, 14); this.contacto(filas); add(lod, this.m.lod, false); add(cas, this.m.tan, true);
     const inst = (l, m, som) => { if (!l.length) return; const q = new T.InstancedMesh(new T.PlaneGeometry(1, 1), m, l.length); l.forEach((a, i) => q.setMatrixAt(i, a)); q.castShadow = som; q.receiveShadow = true; q.frustumCulled = false; g.add(q); };
     inst(hojas, this.m.hoja, true); inst(pasto, this.m.pasto, false); this.s.add(g); this.r.shadowMap.needsUpdate = true;
   }
@@ -78,11 +92,13 @@ class Mundo {
     if (v.x === undefined) return;
     if (v.k === 'tiro') this.fogonazo(v.x, v.y, v.a); else if (v.k === 'boom') v.r > 30 ? this.estallido(v.x, v.y, v.r * .5) : (this.estallido(v.x, v.y, 7), this.humareda(v.x, 8, v.y, 3, 10, '#b5a78c', 700));
     else if (v.k === 'impacto') this.estallido(v.x, v.y, 9, 12); else if (v.k === 'rebote') this.humareda(v.x, 9, v.y, 2, 7, '#e8dcc0', 400);
-    else if (v.k === 'muerto') { this.estallido(v.x, v.y, 34); this.fuegos = [{ x: v.x, z: v.y, n: 0 }]; const t = this.tan[v.eq]; this.res.clear(); const q = t.g.clone(true); q.traverse(o => { if (o.isMesh && o.material === this.m.tan) o.material = this.m.que; }); q.visible = true; q.position.set(v.x, -1, v.y); this.res.add(q); this.res.visible = true; }
+    else if (v.k === 'muerto') { this.estallido(v.x, v.y, 34); this.fuegos.push({ x: v.x, z: v.y, n: 0 }); const t = this.tan[v.eq]; const q = t.g.clone(true); q.traverse(o => { if (o.isMesh && o.material === this.m.tan) o.material = this.m.que; }); q.visible = true; q.position.set(v.x, -1, v.y); this.res.add(q); this.res.visible = true; }
   }
 
   /* p = foto interpolada (yo, en, ba, ca). op.propio: qué partes del tanque propio se ven desde ese puesto */
-  escena(p, dt, { propio = null, escala = 1, bruma = [60, 420] } = {}) {
+  escena(p, dt, { propio = null, escala = 1, bruma = [60, 420], foco = null } = {}) {
+    if (foco) this.luz(...foco); else this.luz(W / 2, H / 2, 600);
+    this.nS = (this.nS || 0) + 1; if (this.lento < .024 || this.nS % 3 === 0) this.r.shadowMap.needsUpdate = true; // en celulares lentos la sombra se refresca menos
     this.s.fog.near = bruma[0]; this.s.fog.far = bruma[1]; const l = propio === 'piloto' ? [p.yo, ...p.en] : p.en, vistos = new Set();
     for (const [eq, x, y, a, to] of l) {
       const t = this.tan[eq]; vistos.add(eq); if (t.x !== null) { const v = (x - t.x) * Math.cos(a) + (y - t.y) * Math.sin(a); for (const r of t.ruedas) r.rotation.z -= v / 2.7; t.av = (t.av || 0) + Math.abs(v); if (t.av > 9 && !(propio === 'piloto' && eq === p.yo[0])) { t.av = 0; for (const s of [-1, 1]) this.chispa(x - Math.cos(a) * 17 - Math.sin(a) * 13 * s, 3, y - Math.sin(a) * 17 + Math.cos(a) * 13 * s, { r0: 6, r1: 20, d: 900, color: '#c2ab80', al: .45, vy: 6 }); } }
