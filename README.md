@@ -4,6 +4,7 @@ Juegos para reuniones, con cada celular conectado por QR. Página: https://leoni
 
 - [`tanque/`](tanque/README.md): EXODIA TANK
 - [`impostor/`](impostor/README.md): El Impostor
+- [`charada/`](charada/README.md): Charada, con el celular en la frente
 
 El anfitrión puede pasar a todo el grupo de un juego a otro desde el menú ☰, sin volver a escanear.
 
